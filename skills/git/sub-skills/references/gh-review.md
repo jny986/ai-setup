@@ -1,3 +1,5 @@
+<!-- Shared with the other skill’s gh-review.md; keep both copies in sync. -->
+
 # GitHub PR review operations
 
 Every command is one call: no `&&`, `;`, `|`, heredoc or `$(...)`. Chains get rejected as a whole.

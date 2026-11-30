@@ -8,7 +8,7 @@ metadata:
 
 # Publish a PR review
 
-Use from [pr-review](../pr-review.md) after code-review reports its findings.
+Use from [pr](../pr.md) after `review` reports its findings.
 
 ## Suggest and select
 
