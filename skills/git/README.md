@@ -49,5 +49,5 @@ Pick the outermost sub-skill that matches what you want. To review a branch, fix
 - `git` with an `origin` remote.
 - `gh`, authenticated, for `git create-pr`.
 - `git ci-fix` requires authenticated GitHub access to check diagnostics and push access to the PR head repository; external CI may need its provider's tools or credentials.
-- `git pr-fixes` requires authenticated GitHub access, sub-agent support for fixes, and the [finalise](../finalise/SKILL.md), [review](../review/SKILL.md) and [security](../security/README.md) skills; resolving threads also requires permission on the PR.
+- `git pr-fixes` requires authenticated GitHub access, sub-agent support for fixes, and the [finalise](../finalise/SKILL.md), [code-review](../code-review/SKILL.md) and [security](../security/README.md) skills; resolving threads also requires permission on the PR.
 - Optional: a ticket MCP server such as Kanopi, used to resolve tickets and branch names.

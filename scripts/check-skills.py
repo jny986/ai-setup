@@ -27,7 +27,7 @@ OWN_AUTHOR = "jny986"  # files by this author must carry the latest git tag as m
 DEFAULT_VERSION = "1.0.0"  # expected version while the repo has no tags
 NO_FRONTMATTER = {"name-table.md"}  # index files in a sub-skills folder, not sub-skills
 # References written here with no upstream, so with no `based_on_*`; paths relative to skills/.
-ORIGINAL_REFERENCES = {"git/sub-skills/references/gh-review.md", "review/sub-skills/references/gh-review.md"}
+ORIGINAL_REFERENCES = {"git/sub-skills/references/gh-review.md", "review/references/gh-review.md"}
 URL_VIEWED = re.compile(r"^https://\S+ \(\d{4}-\d{2}-\d{2}\)$")  # page and the date it was viewed
 REPO = re.compile(r"^[\w.-]+/[\w.-]+$")
 MAX_DESCRIPTION = 1024  # agentskills.io limit

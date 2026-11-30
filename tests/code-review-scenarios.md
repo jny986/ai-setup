@@ -1,6 +1,6 @@
 # Code-review workflow scenarios
 
-Use these synthetic scenarios to evaluate the instructions in the root review workflow and pr sub-skill and the publication reference. Simulate the user choices and GitHub responses without submitting reviews or changing code. Check the complete output and hand-offs, not just whether the instructions contain particular phrases.
+Use these synthetic scenarios to evaluate the instructions in the `code-review` skill, the `review` skill and the publication reference. Simulate the user choices and GitHub responses without submitting reviews or changing code. Check the complete output and hand-offs, not just whether the instructions contain particular phrases.
 
 | Scenario | Input and expected behavior |
 |---|---|
@@ -20,7 +20,7 @@ Use these synthetic scenarios to evaluate the instructions in the root review wo
 | Publication failure | GitHub rejects the selected review (including a 422 on a line). Report failure, preserve the proposed review, do not silently change the outcome or an anchor, and check for a posted review before retrying. |
 | Empty diff | The PR diff is empty. Report it and stop without findings. |
 | Dirty checkout | A checkout is needed and the tree has uncommitted work. Stop without overwriting it. |
-| Prior finding statuses | Prior findings are fixed, not fixed, partially fixed and unverifiable. Record author, link, evidence and status; ask **Continue the review?** for the non-minor outstanding ones. On wait, end with the outstanding list; on continue, do not mark them fixed or accepted. |
+| Prior finding statuses | Prior findings from several authors are fixed, not fixed, partially fixed and unverifiable. Record author, link, evidence and status. When the current gh user has a prior review with unresolved or non-minor outstanding items, say clearly that they already reviewed this PR with unresolved items and ask **Continue the review?**; outstanding items from other authors alone do not trigger the question. On wait, end with the outstanding list; on continue, do not mark them fixed or accepted. |
 | Missing and inaccessible spec | No spec found: continue and report **unable to find a spec**; approval still possible. A known spec is inaccessible: report separately and assess its effect on the recommendation. |
 | Inaccessible or changed history | History cannot be read: report the gap and finish the duplicate check before proposing comments. Newly duplicated selected comments are removed and linked before submission. |
 | Body choices | The user supplies a body, requests none for Approve, and requests none for Request changes. Use the supplied body; omit it only for Approve; for the others explain GitHub's body requirement and ask. |
@@ -29,7 +29,6 @@ Use these synthetic scenarios to evaluate the instructions in the root review wo
 | Comment outcome | The user selects comments and the Comment outcome. Submit one review with those comments and a body (generated or supplied). |
 | Security ticket choice | Two distinct needs-verification items; the user selects one ticket. Create only that one with evidence, impact and investigation needed. |
 | Caller-supplied scope | `finalise` supplies a fixed point and pending changes with an existing PR. Review against it, make no fixes, commits, pushes or publication. |
-| Direct code-review | The user runs `/review` and issues are found. Report, then ask only what they want to do about the issues and wait; make no fixes, commits or pushes. Called from `finalise` or `review pr`, return the report without asking. |
-| Queue hand-off | `review prs` reviews a PR in its own worktree via `review pr` with the PR base. Selections are awaited before submitting and no fixes, commits or pushes occur. |
+| Direct code-review | The user runs `/code-review` and issues are found. Report, then ask only what they want to do about the issues and wait; make no fixes, commits or pushes. Called from `finalise` or `review`, return the report without asking. |
 
 On 2026-10-29, an independent reviewer simulated the original 12 scenarios against the then-current instructions. This did not exercise a live PR, GitHub API, browser or actual agent execution; later scenarios require separate verification.
