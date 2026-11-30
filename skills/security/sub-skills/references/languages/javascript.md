@@ -41,7 +41,7 @@ metadata:
 
 ```jsx
 // XSS - Explicit unsafe rendering
-<div dangerouslySetInnerHTML={{__html: userInput}} />  // FLAG: Critical
+<div dangerouslySetInnerHTML={{__html: userInput}} />  // CHECK: trace and rate in context
 // Only safe if userInput is sanitized with DOMPurify or similar
 
 // URL-based XSS
@@ -50,8 +50,8 @@ metadata:
 <script src={userInput} />    // FLAG
 
 // eval patterns
-eval(userInput)               // FLAG: Critical
-new Function(userInput)       // FLAG: Critical
+eval(userInput)               // CHECK: trace and rate in context
+new Function(userInput)       // CHECK: trace and rate in context
 setTimeout(userInput, 1000)   // FLAG: If string argument
 setInterval(userInput, 1000)  // FLAG: If string argument
 ```
@@ -91,7 +91,7 @@ import DOMPurify from 'dompurify';
 
 ```vue
 <!-- XSS - Renders raw HTML -->
-<div v-html="userInput"></div>  <!-- FLAG: Critical -->
+<div v-html="userInput"></div>  <!-- CHECK: trace and rate in context -->
 
 <!-- URL-based XSS -->
 <a :href="userInput">           <!-- FLAG: Check protocol -->
@@ -139,10 +139,10 @@ db.collection('users').find({ $where: userInput });  // FLAG: Code execution
 db.collection('users').find({ name: { $regex: userInput } });  // FLAG: ReDoS
 
 // Command Injection
-exec(userInput);                    // FLAG: Critical
-execSync(userInput);                // FLAG: Critical
+exec(userInput);                    // CHECK: trace and rate in context
+execSync(userInput);                // CHECK: trace and rate in context
 spawn(cmd, { shell: true });        // FLAG: If cmd has user input
-child_process.exec(userCmd);        // FLAG: Critical
+child_process.exec(userCmd);        // CHECK: trace and rate in context
 
 // Path Traversal
 res.sendFile(userPath);             // FLAG: Check path validation
@@ -249,10 +249,10 @@ this.sanitizer.bypassSecurityTrustResourceUrl(userInput); // FLAG
 
 ## General JavaScript
 
-### Always Flag
+### Investigate these patterns
 
 ```javascript
-// Code Execution - Critical
+// Code execution - trace control and assess severity
 eval(userInput);
 new Function(userInput)();
 setTimeout(userInput, ms);       // String form
@@ -260,7 +260,7 @@ setInterval(userInput, ms);      // String form
 script.innerHTML = userInput;
 document.write(userInput);
 
-// DOM XSS Sinks - Critical with user input
+// DOM XSS sinks - trace control and assess severity
 element.innerHTML = userInput;
 element.outerHTML = userInput;
 element.insertAdjacentHTML('beforeend', userInput);

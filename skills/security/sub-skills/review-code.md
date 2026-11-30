@@ -11,11 +11,11 @@ metadata:
   based_on_skill: security-review, security-and-hardening, security-review
 ---
 
-Audit the code you were given. Report only what you can trace to an attacker.
+Audit the requested scope using the router’s shared workflow. Report confirmed attacker paths and material concerns that still need verification; do not fix findings unless fixing is authorized.
 
 ## Steps
 
-1. **Scope.** Report on the file, diff or component provided. Research the whole codebase: a pattern match alone is never a finding.
+1. **Scope.** Start with the file, diff or component provided; trace surrounding code and configuration as needed. Separate significant adjacent and pre-existing issues from those introduced or affected by the change. A pattern match alone is never a finding.
 
 2. **Load guides.** Match what the code does, and read each match before judging it.
 
@@ -36,9 +36,9 @@ Audit the code you were given. Report only what you can trace to an attacker.
    | JavaScript, TypeScript | [javascript](references/languages/javascript.md) |
    | PHP, Laravel | [php](references/languages/php.md) |
    | Dockerfile | [docker](references/infrastructure/docker.md) |
-   | Cloud, CI/CD, IAM config | Switch to `security harden-deployment` |
+   | Cloud, CI/CD, IAM config | Apply `security harden-deployment` guidance to the affected surface; a review-only request does not authorize changes |
 
-3. **Trace.** For each suspect pattern, follow the value from its source to the sink. A finding needs an **attacker-controlled** source: request params, body, headers, cookies, path segments, uploads, other users' data, WebSocket messages. Settings, env vars, constants and signed session data are server-controlled, so they are not findings ([full source table](references/do-not-flag.md#attacker-controlled-vs-server-controlled)). Look for validation, sanitization, middleware and framework protection along the way. [Flag patterns](references/flag-patterns.md) lists the sinks that are findings on sight and the ones that need their source checked first.
+3. **Trace.** For each suspect pattern, follow the value from its source to the sink. A finding needs an **attacker-controlled** source: request params, body, headers, cookies, path segments, uploads, other users' data, WebSocket messages. Establish who controls each source in this deployment, including configuration and signed data; do not assume a source is trusted solely from its channel ([source table](references/do-not-flag.md#common-sources-to-investigate)). Look for validation, sanitization, middleware and framework protection along the way. [Flag patterns](references/flag-patterns.md) lists investigation leads that require tracing and contextual assessment.
 
 4. **Sort.** Every suspect lands in one bucket:
 
@@ -48,14 +48,14 @@ Audit the code you were given. Report only what you can trace to an attacker.
    | Needs verification | Vulnerable pattern, source unclear after the trace | Note it |
    | Drop | Theoretical, best-practice, defense-in-depth, test code, dead code, framework-mitigated | Say nothing |
 
-5. **Report.** Done when every finding shows its full trace and severity. Use the [report template](references/report-template.md). If nothing qualifies, say: "No high-confidence vulnerabilities identified."
+5. **Report.** Each confirmed finding includes attacker path, evidence, impact, access and other conditions, contextual severity and practical remediation. Separately report material uncertainties, coverage gaps and assumptions. Rate impact and exploitability in the actual deployment rather than by vulnerability type alone. Use the [report template](references/report-template.md). If nothing qualifies, say: "No high-confidence vulnerabilities identified."
 
    | Severity | Impact | Examples |
    |---|---|---|
    | Critical | Direct exploit, severe impact, no auth required | RCE, SQL injection to data, auth bypass, hardcoded secrets |
    | High | Exploitable with conditions, significant impact | Stored XSS, SSRF to metadata, IDOR to sensitive data |
    | Medium | Specific conditions required, moderate impact | Reflected XSS, CSRF on state-changing actions, path traversal |
-   | Low | Defense-in-depth, minimal direct impact | Missing headers, verbose errors, weak algorithms in non-critical context |
+   | Low | Limited plausible impact and exploitability in context | Explain the conditions |
 
 ## Gotchas
 

@@ -22,24 +22,24 @@ metadata:
 
 ## Django
 
-### Server-Controlled Values
+### Configuration and value control
 
-Django settings are **deployment configuration**, not attacker input:
+Django settings are often deployment configuration. Establish who can write each value and trace protections in the actual deployment; the channel alone does not establish trust:
 
 ```python
-# SAFE: All django.conf.settings values are server-controlled
+# CHECK: establish who controls each setting
 from django.conf import settings
 
-requests.get(settings.EXTERNAL_API_URL)      # NOT SSRF - configured at deployment
+requests.get(settings.EXTERNAL_API_URL)      # CHECK: trace control, redirects and destination
 requests.get(f"{settings.SEER_URL}{path}")   # CHECK: trace path and resulting destination
-open(settings.LOG_FILE_PATH)                 # NOT path traversal
-db.connect(settings.DATABASE_URL)            # NOT injection
+open(settings.LOG_FILE_PATH)                 # CHECK: trace control and path protections
+db.connect(settings.DATABASE_URL)            # CHECK: trace control and downstream use
 
-# SAFE: Environment-based configuration
+# CHECK: environment-based configuration
 API_URL = os.environ.get('API_URL')
-requests.get(API_URL)  # Server operator controls this
+requests.get(API_URL)  # establish who can modify this value
 
-# SAFE: Settings from Django's settings.py
+# CHECK: settings and their sources
 DEBUG = settings.DEBUG
 ALLOWED_HOSTS = settings.ALLOWED_HOSTS
 SECRET_KEY = settings.SECRET_KEY  # (check it's not hardcoded in repo though)
@@ -88,7 +88,7 @@ subprocess.run(cmd, shell=True)  # FLAG if cmd contains user input
 subprocess.Popen(cmd, shell=True)  # FLAG if cmd contains user input
 
 # Deserialization
-pickle.loads(user_data)  # FLAG: Always critical
+pickle.loads(user_data)  # FLAG: investigate; rate in context
 yaml.load(user_data)  # FLAG: Use yaml.safe_load()
 yaml.load(data, Loader=yaml.Loader)  # FLAG: Unsafe loader
 
@@ -149,8 +149,8 @@ db.engine.execute(f"SELECT * FROM users WHERE name = '{user_input}'")  # FLAG
 text(f"SELECT * FROM users WHERE id = {user_id}")  # FLAG
 
 # SSTI (Server-Side Template Injection)
-render_template_string(user_controlled_template)  # FLAG: Critical
-Template(user_input).render()  # FLAG: Critical
+render_template_string(user_controlled_template)  # CHECK: trace and rate in context
+Template(user_input).render()  # CHECK: trace and rate in context
 
 # Session Security
 app.secret_key = 'hardcoded'  # FLAG
@@ -205,10 +205,10 @@ async def admin(user: User = Depends(get_current_user)):
 
 ## General Python
 
-### Always Flag
+### Investigate these patterns
 
 ```python
-# Deserialization - Always Critical
+# Deserialization - investigate; rate in context
 pickle.loads(data)
 pickle.load(file)
 cPickle.loads(data)
@@ -218,13 +218,13 @@ yaml.load(data)  # Without Loader=SafeLoader
 yaml.load(data, Loader=yaml.FullLoader)  # Still unsafe
 yaml.load(data, Loader=yaml.UnsafeLoader)
 
-# Code Execution - Always Critical
+# Code Execution - investigate; rate in context
 eval(user_input)
 exec(user_input)
 compile(user_input, '<string>', 'exec')
 __import__(user_input)
 
-# Command Injection - Critical
+# Command Injection - investigate and rate in context
 os.system(user_cmd)
 os.popen(user_cmd)
 subprocess.call(cmd, shell=True)  # If cmd has user input
