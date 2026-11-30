@@ -1,5 +1,0 @@
-interface:
-  display_name: "Code review"
-  short_description: "Review development changes or a repository"
-policy:
-  allow_implicit_invocation: true

@@ -1,5 +1,5 @@
 interface:
   display_name: "Review"
-  short_description: "Review a pull request"
+  short_description: "Review code, pull requests and review queues"
 policy:
   allow_implicit_invocation: true

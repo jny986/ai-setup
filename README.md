@@ -70,8 +70,7 @@ The skill configures the issue tracker, optional triage labels, domain doc rules
 │   ├── design/        # Router skill: eight design workflows plus references by surface
 │   ├── security/      # Router skill: five sub-skills (review-code, build-securely, harden-deployment, release-gate, skills-check) over sub-skills/references/
 │   ├── git/           # Router: commit, create-pr, pr-fixes, ci-fix, resolving-merge-conflicts
-│   ├── code-review/   # Code review of changes or a repository, over references/
-│   ├── review/        # Pull request review, over references/
+│   ├── review/        # Router: code review at the root, plus pr and prs sub-skills
 │   ├── grill/         # Router: me, docs, spec, tickets
 │   ├── writing/       # Router: fragments, shape, beats, edit, humanize, technical, agents, review
 │   └── implement/     # Router: direct changes, tickets, specs, plus page and component build guides

@@ -51,6 +51,6 @@ Then run the skill in your agent from the target project:
 
 Setup configures project instructions and engineering workflows, asks for unresolved project details, and shows proposed file changes for approval. You can also request a read-only readiness check. See the [Skills reference](./skills.md#skill-setup) for its full instructions.
 
-Name a skill and describe your task in plain language. Clients with slash commands also accept `/skill-name <task>`. For a router workflow, use `/code-review <branch or commit>` or `/design audit <page or interface>`.
+Name a skill and describe your task in plain language. Clients with slash commands also accept `/skill-name <task>`. For a router workflow, use `/review <branch or commit>` or `/design audit <page or interface>`.
 
 Agent definitions and templates use their own placement conventions; see their indexes before copying files. Browse or clone the [repository](https://github.com/jny986/ai-setup) for the original files. You do not need its upstream submodules to use the shipped skills.
