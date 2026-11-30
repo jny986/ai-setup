@@ -22,8 +22,8 @@ Ask your agent to delegate a repository search to Explore and specify the breadt
 
 Review follows the caller's instructions for the target, scope, criteria, workflow and output format. Supply the review brief and any required sources or skills when delegating.
 
-- **Claude Code:** copy `agents/review/agent.md` to `.claude/agents/review.md` in a project, or `~/.claude/agents/review.md` for personal use. It selects `claude-opus-5-5` with `effort: high`.
-- **Codex:** copy `agents/review/review.toml` to `.codex/agents/review.toml` in a project, or `~/.codex/agents/review.toml` for personal use. It selects `gpt-6.1-sol` with `model_reasoning_effort = "high"`.
+- **Claude Code:** copy `agents/review/agent.md` to `.claude/agents/review.md` in a project, or `~/.claude/agents/review.md` for personal use. It selects `claude-haiku-5-5` with `effort: medium`.
+- **Codex:** copy `agents/review/review.toml` to `.codex/agents/review.toml` in a project, or `~/.codex/agents/review.toml` for personal use. It selects `gpt-6.1-luna` with `model_reasoning_effort = "high"`.
 
 For example: “Use the review agent to review the current changes against the acceptance criteria in this issue. Report findings by severity with file and line references.” A caller can also supply a focused brief such as checking documentation for broken setup instructions, or request a specific installed review skill. The agent asks the caller when missing instructions prevent a reliable review.
 
