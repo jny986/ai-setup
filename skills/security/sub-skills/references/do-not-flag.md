@@ -16,15 +16,15 @@ https://cheatsheetseries.owasp.org/
 ## General Rules
 - Test files (unless explicitly reviewing test security)
 - Dead code, commented code, documentation strings
-- Patterns using **constants** or **server-controlled configuration**
+- Patterns whose input and context are established as harmless after tracing
 
 A code path that requires authentication stays in scope: note the authentication requirement in the finding rather than excluding it.
 
-## Server-Controlled Values (NOT Attacker-Controlled)
+## Configuration and value control
 
-These are configured by operators, not controlled by attackers:
+The examples below are often operator-controlled, but verify who can write each value and whether protections hold in the actual deployment. A server-side channel alone does not establish trust.
 
-| Source | Example | Why It's Safe |
+| Source | Example | Typical origin to verify |
 |--------|---------|---------------|
 | Django settings | `settings.API_URL`, `settings.ALLOWED_HOSTS` | Set via config/env at deployment |
 | Environment variables | `os.environ.get('DATABASE_URL')` | Deployment configuration |
@@ -32,17 +32,17 @@ These are configured by operators, not controlled by attackers:
 | Framework constants | `django.conf.settings.*` | Not user-modifiable |
 | Hardcoded values | `BASE_URL = "https://api.internal"` | Compile-time constants |
 
-**SSRF Example - NOT a vulnerability:**
+**SSRF example — investigate control and URL construction:**
 ```python
-# SAFE: URL comes from Django settings (server-controlled), no input appended
+# Check who controls this setting and any redirects
 response = requests.get(settings.SEER_AUTOFIX_URL)
 ```
 
 Appending input (`f"{settings.SEER_AUTOFIX_URL}{path}"`) is not covered: trace `path` through URL construction first (see [Python](languages/python.md)).
 
-**SSRF Example - IS a vulnerability:**
+**SSRF example — investigate attacker control and protections:**
 ```python
-# VULNERABLE: URL comes from request (attacker-controlled)
+# Request input can be attacker-controlled; trace protections and impact
 response = requests.get(request.GET.get('url'))
 ```
 
@@ -64,7 +64,9 @@ Check language guides before flagging. Common false positives:
 - Vue: `v-html="userInput"`
 - ORM: `.raw()`, `.extra()`, `RawSQL()` with string interpolation
 
-## Attacker-controlled vs server-controlled
+## Common sources to investigate
+
+These classifications are leads, not proof. Verify control, integrity, trust boundaries and downstream use.
 
 | Attacker-Controlled (Investigate) | Server-Controlled (Usually Safe) |
 |-----------------------------------|----------------------------------|

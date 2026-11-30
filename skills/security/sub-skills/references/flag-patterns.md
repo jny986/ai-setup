@@ -13,7 +13,9 @@ https://cheatsheetseries.owasp.org/
 
 # Flag Patterns
 
-## Always Flag (Critical)
+These patterns are investigation leads, not automatic findings or severity ratings. Trace control, protections, exploitability and impact in context.
+
+## Potentially severe execution and deserialization
 ```
 eval(user_input)           # Any language
 exec(user_input)           # Any language
@@ -25,7 +27,7 @@ shell=True + user_input    # Python subprocess
 child_process.exec(user)   # Node.js
 ```
 
-## Always Flag (High)
+## Potential injection and XSS
 ```
 innerHTML = userInput              # DOM XSS
 dangerouslySetInnerHTML={user}     # React XSS
@@ -35,7 +37,7 @@ f"SELECT * FROM x WHERE {user}"    # SQL injection
 os.system(f"cmd {user_input}")     # Command injection
 ```
 
-## Always Flag (Secrets)
+## Potential secrets
 ```
 password = "hardcoded"
 api_key = "sk-..."
@@ -45,19 +47,19 @@ private_key = "-----BEGIN"
 
 ## Check Context First (MUST Investigate Before Flagging)
 ```
-# SSRF - ONLY if URL is from user input, NOT from settings/config
-requests.get(request.GET['url'])     # FLAG: User-controlled URL
-requests.get(settings.API_URL)       # SAFE: Server-controlled config
+# SSRF - establish who controls the URL and follow redirects and protections
+requests.get(request.GET['url'])     # CHECK: trace request control and protections
+requests.get(settings.API_URL)       # CHECK: establish who controls the config
 requests.get(f"{settings.BASE}/{x}") # CHECK: Is 'x' user input?
 
-# Path traversal - ONLY if path is from user input
-open(request.GET['file'])            # FLAG: User-controlled path
-open(settings.LOG_PATH)              # SAFE: Server-controlled config
+# Path traversal - establish control and path protections
+open(request.GET['file'])            # CHECK: trace request control and protections
+open(settings.LOG_PATH)              # CHECK: establish who controls the config
 open(f"{BASE_DIR}/{filename}")       # CHECK: Is 'filename' user input?
 
-# Open redirect - ONLY if URL is from user input
-redirect(request.GET['next'])        # FLAG: User-controlled redirect
-redirect(settings.LOGIN_URL)         # SAFE: Server-controlled config
+# Open redirect - establish control and redirect protections
+redirect(request.GET['next'])        # CHECK: trace request control and protections
+redirect(settings.LOGIN_URL)         # CHECK: establish who controls the config
 
 # Weak crypto - ONLY if used for security purposes
 hashlib.md5(file_content)            # SAFE: File checksums, caching

@@ -26,6 +26,7 @@ https://cheatsheetseries.owasp.org/
 #### [VULN-001] [Vulnerability Type] (Severity)
 - **Location**: `file.py:123`
 - **Confidence**: High
+- **Attacker path and conditions**: [source, protections, sink, access required]
 - **Issue**: [What the vulnerability is]
 - **Impact**: [What an attacker could do]
 - **Evidence**:
@@ -33,6 +34,10 @@ https://cheatsheetseries.owasp.org/
   [Vulnerable code snippet]
   ```
 - **Fix**: [How to remediate]
+
+### Scope, coverage and limitations
+
+[Checks performed and unperformed; distinguish significant adjacent and pre-existing issues.]
 
 ### Needs Verification
 

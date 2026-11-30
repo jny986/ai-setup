@@ -11,15 +11,15 @@ metadata:
   based_on_skill: security-review, security-and-hardening, security-review
 ---
 
-Build the feature with its controls in place from the start. Threat model first: controls added without one are guesses.
+Build the feature with its controls in place from the start. Scale the threat model and controls to the feature and its risks. Follow the router’s shared workflow.
 
 ## Steps
 
-1. **Map the threat.** Done when you can name each trust boundary, the assets behind it, and one abuse case per boundary.
+1. **Map the threat.** Identify relevant assets, trust boundaries and plausible abuse cases. A small change may need only a short analysis.
    - Boundaries: wherever untrusted data enters: HTTP, forms, uploads, webhooks, third-party APIs, queues, **LLM output**, and local values another process wrote.
    - Assets: credentials, PII, payments, admin actions.
    - Trust follows who *wrote* a value, not which channel delivered it: another process's command line is as hostile as a form field.
-   - Walk STRIDE across each boundary. The abuse case becomes your first test.
+   - Use STRIDE where useful; verify relevant abuse cases with targeted tests or equivalent evidence.
 
      | Threat | Ask | Typical mitigation |
      |---|---|---|
@@ -30,7 +30,7 @@ Build the feature with its controls in place from the start. Threat model first:
      | **D**enial of service | Can it be overwhelmed? | Rate limiting, input size caps, timeouts |
      | **E**levation of privilege | Can a user gain rights they shouldn't? | Authorization checks, least privilege |
 
-2. **Pick the controls.** Every row that matches the feature applies, so apply them all. [Controls](references/controls.md) holds the rule behind each; the linked sections hold the code.
+2. **Pick the controls.** Consider every matching row and select controls appropriate to the feature and its risks. Explain material deviations and equivalent controls. [Controls](references/controls.md) holds the rule behind each; the linked sections hold the code.
 
    | The feature | Controls |
    |---|---|
@@ -47,9 +47,9 @@ Build the feature with its controls in place from the start. Threat model first:
 
    For stack-specific code, read every matching reference: [python](references/languages/python.md), [javascript](references/languages/javascript.md), or [php for PHP and Laravel](references/languages/php.md). For worked examples of each control, see [code examples](references/code-examples.md).
 
-3. **Ask first.** Stop and get human approval before: a new auth flow or change to auth logic, a new category of sensitive data, a new external integration, a CORS change, a file-upload handler, a rate-limit change, elevated permissions.
+3. **Authorization.** Follow the user’s instructions, applicable environment permissions and action risk. Requested work authorizes its necessary design and implementation; obtain approval where the action is otherwise unauthorized or approval is required.
 
-4. **Prove it.** Done when the abuse case from step 1 has a passing test ([security tests](references/security-testing.md)) and `security release-gate` passes. Check the feature against the [red flags](references/red-flags.md) before declaring it safe.
+4. **Prove it.** Verify the relevant abuse cases with a targeted test or equivalent evidence ([security tests](references/security-testing.md)); report gaps. Follow the router’s distinct review trigger and run `security release-gate` before merge or deployment when applicable. Check [red flags](references/red-flags.md); never claim that testing proves absence of vulnerabilities.
 
 ## Always
 
