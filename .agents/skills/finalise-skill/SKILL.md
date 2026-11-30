@@ -8,7 +8,7 @@ metadata:
 
 Run only when the user explicitly invokes `/finalise-skill`.
 
-Take a branch from "dev work done" to "PR open" in this repo. Read `docs/agents/skills.md` for frontmatter, provenance and index rules, and the `review` skill and the `git` skill's `sub-skills/commit.md` and `sub-skills/create-pr.md` for those workflows. Work the steps in order.
+Take a branch from "dev work done" to "PR open" in this repo. Read `docs/agents/skills.md` for frontmatter, provenance and index rules, and the `code-review` skill and the `git` skill's `sub-skills/commit.md` and `sub-skills/create-pr.md` for those workflows. Work the steps in order.
 
 ## Steps
 
@@ -18,7 +18,7 @@ Take a branch from "dev work done" to "PR open" in this repo. Read `docs/agents/
    - Else the merge-base of the default branch (`gh repo view --json defaultBranchRef -q .defaultBranchRef.name`) with `HEAD`.
    - Unresolved: ask the user for the fixed point.
 
-2. **Code review.** Follow `review` against the fixed point, including intended pending and untracked changes and Security. Stop if essential coverage is incomplete; report the gap.
+2. **Code review.** Follow `code-review` against the fixed point, including intended pending and untracked changes and Security. Stop if essential coverage is incomplete; report the gap.
 
 3. **Skills-check.** Follow `security skills-check` with scope fixed to every skill folder under `skills/`, regardless of what the branch touched. Skip `source-skills/` and `.agents/skills/`. Done when each skill has a verdict. Treat each `BLOCK` or `DANGER` verdict and each Critical or Warning finding as a finding to fix in step 4; list Info findings in the summary.
 
