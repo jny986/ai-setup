@@ -1,12 +1,12 @@
-# Git pr-review sub-skill spec
+# Review pr sub-skill spec
 
-Status: local behavioral contract, derived from the earlier combined code-review spec. The shared review contract is in [git-code-review-spec.md](git-code-review-spec.md). This spec does not establish that the implementation passes it.
+Status: agreed target contract for moving PR review out of `git`; implementation requires verification against this contract. The shared review contract is in [git-code-review-spec.md](git-code-review-spec.md). This spec does not establish that the implementation passes it.
 
 ## Purpose and scope
 
-A reviewer needs a review of a known PR diff, informed by existing feedback, with actionable suggestions and control over what is published. `/git pr-review` coordinates that work. It uses `git code-review` for the shared review axes and the PR publication reference for selection and submission. `/git review-prs` uses it for each PR in the queue.
+A reviewer needs a review of a known PR diff, informed by existing feedback, with actionable suggestions and control over what is published. `/review pr` coordinates that work. It uses the root `review` workflow for the shared review axes and the PR publication reference for selection and submission. `/review prs` uses it for each PR in the queue.
 
-This contract covers a single PR and its hand-offs. Development and repository reviews belong to `git code-review`; fixing findings belongs to a separate workflow. A review must not fix code, commit or push.
+This contract covers a single PR and its hand-offs. Development and repository reviews belong to the root `review` workflow; fixing findings belongs to a separate workflow. A review must not fix code, commit or push.
 
 ## Acceptance criteria
 
@@ -19,7 +19,7 @@ This contract covers a single PR and its hand-offs. Development and repository r
 
 ### Analysis and reporting
 
-5. Review Standards, Spec, applicable UI/UX and Security separately using `git code-review`. UI/UX applies to user-facing UI. Prefer a separate `review` agent for each applicable axis when available and permitted; otherwise use available reviewers or review directly. Record the method, covered files, exclusions, skipped axes and limitations; present information the user needs for the decision in the review notes. Incomplete coverage must not be called clean or support an approval recommendation.
+5. Review Standards, Spec, applicable UI/UX and Security separately using the root `review` workflow. UI/UX applies to user-facing UI. Prefer a separate `review` agent for each applicable axis when available and permitted; otherwise use available reviewers or review directly. Record the method, covered files, exclusions, skipped axes and limitations; present information the user needs for the decision in the review notes. Incomplete coverage must not be called clean or support an approval recommendation.
 6. Find applicable instructions, standards, requirements and linked tickets using project and tracker context. If no spec is found, continue and report **unable to find a spec**. Report a known inaccessible spec separately and assess its effect on the recommendation. A missing spec alone does not prevent approval.
 7. Report each axis separately. Give each finding severity, file and line evidence, impact and a suggested remedy. Include outstanding prior findings and the status and evidence of relevant user comments. For UI/UX findings, provide linked annotated screenshots or video of the affected state or interaction when possible; otherwise report the limitation and provide the best available evidence. Run another author's PR code only after the user confirms the exact install and start commands; use test credentials.
 8. Distinguish confirmed security vulnerabilities from items needing verification. Offer an investigation ticket for each distinct uncertain item; create only tickets the user selects, including evidence, potential impact and investigation needed, appropriate to the tracker's sensitivity.
@@ -42,7 +42,7 @@ This contract covers a single PR and its hand-offs. Development and repository r
 
 ## Agent verification
 
-Read `skills/git/SKILL.md`, `skills/git/sub-skills/pr-review.md`, `code-review.md`, the reviewer briefs and publication and GitHub operations references, plus `review-prs.md`. Trace each criterion through the hand-offs. Report each as pass, fail or unverified with evidence and any coverage gap. Instruction inspection establishes what the workflow directs, not that a live GitHub review succeeds.
+Read `skills/review/SKILL.md`, `skills/review/sub-skills/pr.md` and `prs.md`, the reviewer briefs and publication and GitHub operations references. Trace each criterion through the hand-offs. Report each as pass, fail or unverified with evidence and any coverage gap. Instruction inspection establishes what the workflow directs, not that a live GitHub review succeeds.
 
 Use [workflow scenarios](../../tests/code-review-scenarios.md) as a starting point and simulate the choices and GitHub responses without posting or modifying code. Cover these cases even if a scenario must be added or extended:
 
@@ -52,7 +52,7 @@ Use [workflow scenarios](../../tests/code-review-scenarios.md) as a starting poi
 - A missing spec, an inaccessible known spec, incomplete security coverage and a security investigation ticket selected or declined.
 - A duplicate in resolved or outdated history; inaccessible or newly changed history; a head change after selections.
 - Each outcome with selected comments; a supplied body, generated body and no-body request; failed submission and a retry check.
-- The `review-prs` hand-off and the absence of fixes, commits or pushes throughout the review.
+- The `review prs` hand-off and the absence of fixes, commits or pushes throughout the review.
 
 Use automated checks where practical and report their limits. Run applicable repository skill and documentation checks when changing the implementation. Do not treat a simulated scenario as a live GitHub, browser or agent execution.
 

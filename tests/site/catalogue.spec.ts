@@ -78,10 +78,10 @@ test('multiple accordions, keyboard, parent/child search, empty state and clear'
   await expect(page.locator('#skill-tdd > details')).toHaveAttribute('open', '');
   await page.locator('#skill-git > details > summary').click();
   await expect(page.locator('#skill-tdd > details')).toHaveAttribute('open', '');
-  await search.fill('code-review');
-  await expect(page.locator('#skill-git')).toBeVisible();
-  await expect(page.locator('#skill-git > details')).toHaveAttribute('open', '');
-  await expect(page.locator('#skill-git .sub-skill').filter({ hasText: '/git code-review' })).toBeVisible();
+  await search.fill('prior feedback');
+  await expect(page.locator('#skill-review')).toBeVisible();
+  await expect(page.locator('#skill-review > details')).toHaveAttribute('open', '');
+  await expect(page.locator('#subskill-skills-review-sub-skills-pr-md')).toBeVisible();
   await search.fill('merge-base');
   await expect(page.locator('#subskill-skills-git-sub-skills-commit-md')).toBeHidden();
   await page.evaluate(() => { location.hash = 'subskill-skills-git-sub-skills-commit-md'; });

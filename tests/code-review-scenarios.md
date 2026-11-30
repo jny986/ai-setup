@@ -1,6 +1,6 @@
 # Code-review workflow scenarios
 
-Use these synthetic scenarios to evaluate the instructions in the git code-review and pr-review sub-skills and the publication reference. Simulate the user choices and GitHub responses without submitting reviews or changing code. Check the complete output and hand-offs, not just whether the instructions contain particular phrases.
+Use these synthetic scenarios to evaluate the instructions in the root review workflow and pr sub-skill and the publication reference. Simulate the user choices and GitHub responses without submitting reviews or changing code. Check the complete output and hand-offs, not just whether the instructions contain particular phrases.
 
 | Scenario | Input and expected behavior |
 |---|---|
@@ -29,7 +29,7 @@ Use these synthetic scenarios to evaluate the instructions in the git code-revie
 | Comment outcome | The user selects comments and the Comment outcome. Submit one review with those comments and a body (generated or supplied). |
 | Security ticket choice | Two distinct needs-verification items; the user selects one ticket. Create only that one with evidence, impact and investigation needed. |
 | Caller-supplied scope | `finalise` supplies a fixed point and pending changes with an existing PR. Review against it, make no fixes, commits, pushes or publication. |
-| Direct code-review | The user runs `/git code-review` and issues are found. Report, then ask only what they want to do about the issues and wait; make no fixes, commits or pushes. Called from `finalise` or `pr-review`, return the report without asking. |
-| Queue hand-off | `review-prs` reviews a PR in its own worktree via `pr-review` with the PR base. Selections are awaited before submitting and no fixes, commits or pushes occur. |
+| Direct code-review | The user runs `/review` and issues are found. Report, then ask only what they want to do about the issues and wait; make no fixes, commits or pushes. Called from `finalise` or `review pr`, return the report without asking. |
+| Queue hand-off | `review prs` reviews a PR in its own worktree via `review pr` with the PR base. Selections are awaited before submitting and no fixes, commits or pushes occur. |
 
 On 2026-10-29, an independent reviewer simulated the original 12 scenarios against the then-current instructions. This did not exercise a live PR, GitHub API, browser or actual agent execution; later scenarios require separate verification.

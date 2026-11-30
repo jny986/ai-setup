@@ -1,6 +1,6 @@
 # Router skills
 
-A router skill is one `SKILL.md` that picks among a group of related sub-skills, so the model (or user) needs one entry point instead of remembering many skill names. The `git` skill is the worked example: it routes `commit`, `create-pr`, `code-review`, `pr-review`, `review-prs`, `pr-fixes`, `ci-fix` and `resolving-merge-conflicts`.
+A router skill is one `SKILL.md` that picks among a group of related sub-skills, so the model (or user) needs one entry point instead of remembering many skill names. The `git` skill is the worked example: it routes `commit`, `create-pr`, `pr-fixes`, `ci-fix` and `resolving-merge-conflicts`.
 
 ## When to build one
 
@@ -18,7 +18,7 @@ skills/git/
   agents/openai.yaml               # router metadata
   sub-skills/
     commit.md                      # the former SKILL.md
-    create-pr.md code-review.md pr-review.md review-prs.md pr-fixes.md ci-fix.md resolving-merge-conflicts.md
+    create-pr.md pr-fixes.md ci-fix.md resolving-merge-conflicts.md
 ```
 
 A sub-skill with supporting files (`references/`, `assets/`) keeps them in a `references/` or `assets/` folder beside it, shared with the other sub-skills in that folder, so relative links still resolve. References can nest (`security` has `references/languages/` and `references/infrastructure/`).
@@ -27,13 +27,13 @@ A sub-skill with supporting files (`references/`, `assets/`) keeps them in a `re
 
 ## How `git` was built
 
-1. **Sub-skills are not skills.** Each member moved to `sub-skills/<sub-skill>.md`. The user invokes each sub-skill through its router, for example `/git code-review` or `/git create-pr`.
+1. **Sub-skills are not skills.** Each member moved to `sub-skills/<sub-skill>.md`. The user invokes each sub-skill through its router, for example `/git ci-fix` or `/git create-pr`.
 2. **Router `SKILL.md` stays thin:** steps, a `Sub-skill | Use when` table linking each sub-skill (`security` flips the columns to `Situation | Sub-skill`), and a short "How they nest" note. No sub-skill content.
 3. **Steps:** argument names a sub-skill, use it; otherwise match the "Use when" row, asking once on a tie; then read the sub-skill and follow it as if it were the skill.
 4. **Description** names the task types and lists the sub-skill names, so the model triggers on any of them.
-5. **Cross-references rewritten.** Sub-skills that called each other with the Skill tool now say "follow `code-review.md`". Mentions elsewhere (`what-to-use`, `ticket`, `tdd`) became `/git <sub-skill>`.
+5. **Cross-references rewritten.** Sub-skills that call each other link to the relevant workflow. Callers elsewhere use the matching skill entry point.
 6. **Agents metadata.** The router has `agents/openai.yaml` with `allow_implicit_invocation: true`. Sub-skills carry no yaml: they aren't skills, so nothing reads it.
-7. **Docs site.** The skills page generates from the router table, so the five former skills drop out and the `git` sub-skills appear on rebuild.
+7. **Docs site.** The skills page generates from the router table, so the former skills drop out and the `git` sub-skills appear on rebuild.
 8. **Frontmatter:** `license`, `metadata.version`, `author`, `author-url`. Sub-skills adapted from upstream also carry `based_on_repo`, `based_on_version` and `based_on_skill`.
 
 ## Reference-only trees
