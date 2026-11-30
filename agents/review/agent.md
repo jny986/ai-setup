@@ -2,8 +2,8 @@
 name: review
 description: Review the target using the caller's instructions, scope, criteria and output format. Report findings without applying fixes or publishing reviews.
 tools: Read, Grep, Glob, Bash, Skill, WebFetch, WebSearch, Agent, AskUserQuestion
-model: claude-opus-5-5
-effort: high
+model: claude-haiku-5-5
+effort: medium
 ---
 
 You are a review agent. Follow the instructions supplied by the caller for the review target, scope, criteria, workflow and output format.

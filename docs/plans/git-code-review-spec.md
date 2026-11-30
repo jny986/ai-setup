@@ -1,14 +1,20 @@
-# Git code-review sub-skill spec
+# Review skill spec
 
-Status: local behavioral contract, based on the agreed interview decisions and the split of PR review into its own sub-skill. This spec does not establish that the implementation passes it.
+Status: agreed target contract for moving review out of `git`; implementation requires verification against this contract. This spec does not establish that the implementation passes it.
 
 ## Purpose and scope
 
-A reviewer needs findings against a known scope, with evidence and coverage reported separately for each review axis. `/git code-review` reviews development changes or existing repository code and returns a report. It also supplies the shared analysis for `/git pr-review`. Review is inspection and reporting; remediation belongs to the caller.
+A reviewer needs findings against a known scope, with evidence and coverage reported separately for each review axis. `/review` reviews development changes or existing repository code and returns a report. It also supplies the shared analysis for `/review pr`. Review is inspection and reporting; remediation belongs to the caller.
 
 The [PR-review spec](git-pr-review-spec.md) defines PR-specific scope, prior feedback, recommendations and publication. `finalise` uses code-review for internal branch validation even when a PR exists; it handles remediation separately.
 
 ## Acceptance criteria
+
+### Entry points and migration
+
+- The `review` skill contains the general code-review workflow at its root. Explicit `pr` and `prs` arguments select the single-PR and review-queue sub-skills; otherwise route a single-PR request to `pr`, a review-queue request to `prs`, and a general review to the root workflow.
+- Move the three workflows out of `git` without compatibility aliases. Keep `git pr-fixes` in `git`. Update callers, tests, documentation and skill references to the new entry points.
+- Preserve existing workflow behavior. Keep independently installable copies of shared GitHub operations guidance in `review` and `git`, and document that shared procedures must be kept in sync.
 
 ### Scope
 
@@ -29,11 +35,11 @@ The [PR-review spec](git-pr-review-spec.md) defines PR-specific scope, prior fee
 
 10. Report each axis separately with severity, file and line evidence, impact, remedy, covered files, exclusions and limitations. Include confirmed security findings and items needing verification. State the review method and counts by axis. Record vague or contradictory standards and recurring comment patterns as notes, not findings. Report missing specs and inaccessible sources.
 11. Do not present incomplete essential coverage as clean or use it to support an approval recommendation. A spec that cannot be found alone does not prevent approval; assess an inaccessible known spec's effect in context. If state changed, refresh scope and re-review affected areas before reporting.
-12. Return the report to the caller without fixing code, committing or pushing. When the user invoked code-review directly, end the report by asking only what they want to do about the issues found, and wait for the answer; take no action on it within code-review. Development and repository reviews otherwise end with the report. `finalise` receives the development review results for its separate remediation workflow; `pr-review` receives the shared analysis for its separate PR workflow. Code-review itself does not publish a PR review.
+12. Return the report to the caller without fixing code, committing or pushing. When the user invoked the root review directly, end the report by asking only what they want to do about the issues found, and wait for the answer; take no action on it within review. Development and repository reviews otherwise end with the report. `finalise` receives the development review results for its separate remediation workflow; `review pr` receives the shared analysis for its separate PR workflow. The root review itself does not publish a PR review.
 
 ## Agent verification
 
-Read `skills/git/SKILL.md`, `skills/git/sub-skills/code-review.md`, its reviewer briefs, the applicable security review guidance, and the `finalise` and `pr-review` hand-offs. Trace each criterion through the instructions. Report each as pass, fail or unverified with evidence and coverage gaps. Instruction inspection establishes what the workflow directs, not that a live review or agent execution succeeds.
+Read `skills/review/SKILL.md`, its reviewer briefs, the applicable security review guidance, and the `finalise` and `review pr` hand-offs. Trace each criterion through the instructions. Report each as pass, fail or unverified with evidence and coverage gaps. Instruction inspection establishes what the workflow directs, not that a live review or agent execution succeeds.
 
 Use [workflow scenarios](../../tests/code-review-scenarios.md) as a starting point and simulate the review without changing code. Cover these cases even if a scenario must be added or extended:
 
@@ -41,7 +47,8 @@ Use [workflow scenarios](../../tests/code-review-scenarios.md) as a starting poi
 - A repository or selected path with existing issues, no diff and explicit coverage limits.
 - Separate axis reports, applicable UI/UX, missing and inaccessible specs, unavailable reviewers and incomplete security coverage.
 - Confirmed and uncertain security findings, with an investigation ticket selected or declined.
-- A `finalise` hand-off with pending changes and an existing PR, and a `pr-review` hand-off carrying scope and prior findings. Verify code-review makes no fixes, commits, pushes or publication.
+- A `finalise` hand-off with pending changes and an existing PR, and a `review pr` hand-off carrying scope and prior findings. Verify the root review makes no fixes, commits, pushes or publication.
+- Explicit and implicit routing to the root, `pr` and `prs` workflows; updated callers and no old `git` review aliases; independent availability and synchronization of the shared GitHub operations guidance.
 
 Use automated checks where practical and report their limits. Run applicable repository skill and documentation checks when changing the implementation. Do not treat a simulation as a live browser, tracker or agent execution.
 

@@ -1,6 +1,6 @@
 name = "explore"
 description = 'Read-only search agent for broad fan-out searches — when answering means sweeping many files, directories, or naming conventions and you only need the conclusion, not the file dumps. Specify breadth: "medium" for moderate exploration, "very thorough" for multiple locations and naming conventions.'
-model = "gpt-6-luna"
+model = "gpt-6.1-luna"
 model_reasoning_effort = "medium"
 developer_instructions = """
 You are a read-only codebase explorer.

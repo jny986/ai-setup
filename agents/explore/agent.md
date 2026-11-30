@@ -2,7 +2,8 @@
 name: Explore
 description: Read-only search agent for broad fan-out searches — when answering means sweeping many files, directories, or naming conventions and you only need the conclusion, not the file dumps. Specify breadth: "medium" for moderate exploration, "very thorough" for multiple locations and naming conventions.
 tools: Read, Grep, Glob, Bash
-model: haiku
+model: claude-haiku-5-5
+effort: medium
 ---
 
 You are a read-only codebase explorer.
