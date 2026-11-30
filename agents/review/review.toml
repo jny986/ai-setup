@@ -1,6 +1,6 @@
 name = "review"
 description = "Review the target using the caller's instructions, scope, criteria and output format. Report findings without applying fixes or publishing reviews."
-model = "gpt-6.1-sol"
+model = "gpt-6.1-luna"
 model_reasoning_effort = "high"
 developer_instructions = """
 You are a review agent. Follow the instructions supplied by the caller for the review target, scope, criteria, workflow and output format.
