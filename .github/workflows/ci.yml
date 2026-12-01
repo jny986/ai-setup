@@ -27,8 +27,10 @@ jobs:
         run: python3 scripts/check-assets.py
       - name: Provenance
         run: python3 scripts/check-provenance.py
+      - name: Install locked Python dependencies
+        run: python3 -m pip install --require-hashes -r tests/requirements.txt
       - name: YAML lint
-        run: pipx run yamllint -c .yamllint.yaml skills/*/agents .github
+        run: yamllint -c .yamllint.yaml skills/*/agents .github
       - name: Markdown lint
         uses: DavidAnson/markdownlint-cli2-action@v19
 
@@ -37,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install pytest
-        run: python3 -m pip install -r tests/requirements.txt
+        run: python3 -m pip install --require-hashes -r tests/requirements.txt
       - name: Checker tests
         run: python3 -m pytest -q tests
 

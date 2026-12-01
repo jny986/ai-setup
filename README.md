@@ -10,19 +10,20 @@ Install the skills with [`npx skills`](https://github.com/vercel-labs/skills):
 
 ```sh
 # Pick skills interactively
-npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit>
+npx skills@1.9.1 add jny986/ai-setup@REVIEWED_FULL_COMMIT_SHA
 
 # List available skills without installing
-npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --list
+npx skills@1.9.1 add jny986/ai-setup@REVIEWED_FULL_COMMIT_SHA --list
 
 # Install specific skills globally
-npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> -g --skill tdd --skill git
+npx skills@1.9.1 add jny986/ai-setup@REVIEWED_FULL_COMMIT_SHA -g --skill tdd --skill git
 
 ```
 
 These examples pin both the installer version and repository snapshot. To
 update, rerun the relevant install command with a newer reviewed full commit
-SHA; `skills update` keeps the pinned source revision.
+SHA in place of `REVIEWED_FULL_COMMIT_SHA`; `skills update` keeps the pinned
+source revision.
 
 To install the included agent definitions and personal configuration templates,
 download and run the installer (requires Bash, curl and Git; config templates
@@ -81,7 +82,7 @@ merge it. Adjust agent models and installed configuration to suit your setup.
 Install the setup skill for your agent:
 
 ```sh
-npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --skill setup
+npx skills@1.9.1 add jny986/ai-setup@REVIEWED_FULL_COMMIT_SHA --skill setup
 ```
 
 In the target project, run `/setup` to configure project instructions and engineering workflows for the skills already available, migrate domain glossaries, and check readiness. Describe any narrower setup request in plain language, or ask for a read-only readiness check. Setup asks for unresolved project details and shows proposed file changes for approval before applying them. Existing conventions and configuration are preserved on repeat runs.
@@ -168,7 +169,7 @@ Check the layout with `python3 scripts/check-marketing-structure.py`: it fails o
 
 ### `source-skills/`
 
-The upstream repos my skills are based on or sit alongside. They're kept as submodules for reference and so I can diff against them, and the `skills` CLI doesn't install them from this repo. To install one directly, run something like `npx skills@1.9.1 add mattpocock/skills@<reviewed-commit>`.
+The upstream repos my skills are based on or sit alongside. They're kept as submodules for reference and so I can diff against them, and the `skills` CLI doesn't install them from this repo. To install one directly, run something like `npx skills@1.9.1 add mattpocock/skills@REVIEWED_FULL_COMMIT_SHA`, replacing the placeholder with a reviewed full commit SHA.
 
 | Submodule | Repo | Author |
 |-----------|------|--------|

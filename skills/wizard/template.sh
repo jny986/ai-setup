@@ -154,7 +154,7 @@ ask_secret() {
 # line) and sets $KEY. Idempotent. Creates and replaces ENV_FILE at mode 0600,
 # and rejects symlink destinations.
 write_env() {
-  local key="$1" value="$2" sq="'\\''" prev_trap env_dir grep_status
+  local key="$1" value="$2" sq="'\\''" env_dir
   if [[ -L "$ENV_FILE" || ( -e "$ENV_FILE" && ! -f "$ENV_FILE" ) ]]; then
     printf '  %s✗ refusing to write through a non-regular destination: %s%s\n' "$YELLOW" "$ENV_FILE" "$RESET" >&2
     exit 1
@@ -166,31 +166,29 @@ write_env() {
   fi
   [[ -e "$ENV_FILE" ]] || (umask 077 && : > "$ENV_FILE")
   env_dir=$(dirname "$ENV_FILE")
-  _WIZ_TMP=$(mktemp "${ENV_FILE}.tmp.XXXXXXXX")
-  if git -C "$env_dir" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
-    && ! git -C "$env_dir" check-ignore -q -- "$(basename "$_WIZ_TMP")"; then
-    rm -f -- "$_WIZ_TMP"
-    printf '  %s✗ temporary secret file is not git-ignored; add a matching ignore rule before saving%s\n' "$YELLOW" "$RESET" >&2
-    exit 1
-  fi
-  # EXIT only: a trapped INT would let the script carry on after Ctrl-C. Bash runs the EXIT
-  # trap when Ctrl-C ends the script. Restore any EXIT trap the wizard already set.
-  prev_trap=$(trap -p EXIT)
-  trap 'rm -f "$_WIZ_TMP"' EXIT
-  if grep -vE "^${key}=" "$ENV_FILE" > "$_WIZ_TMP"; then
-    :
-  else
-    grep_status=$?
-    if (( grep_status != 1 )); then
-      rm -f -- "$_WIZ_TMP"
-      printf '  %s✗ could not read %s; refusing to replace it%s\n' "$YELLOW" "$ENV_FILE" "$RESET" >&2
+  # Isolate the cleanup trap so generated stages can keep their own EXIT handler.
+  (
+    local temp_file grep_status
+    temp_file=$(mktemp "${ENV_FILE}.tmp.XXXXXXXX")
+    trap 'rm -f -- "$temp_file"' EXIT
+    if git -C "$env_dir" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
+      && ! git -C "$env_dir" check-ignore -q -- "$(basename "$temp_file")"; then
+      printf '  %s✗ temporary secret file is not git-ignored; add a matching ignore rule before saving%s\n' "$YELLOW" "$RESET" >&2
       exit 1
     fi
-  fi
-  printf "%s='%s'\n" "$key" "${value//\'/$sq}" >> "$_WIZ_TMP"
-  chmod 600 "$_WIZ_TMP"
-  mv -f -- "$_WIZ_TMP" "$ENV_FILE"
-  if [[ -n "$prev_trap" ]]; then eval "$prev_trap"; else trap - EXIT; fi
+    if grep -vE "^${key}=" "$ENV_FILE" > "$temp_file"; then
+      :
+    else
+      grep_status=$?
+      if (( grep_status != 1 )); then
+        printf '  %s✗ could not read %s; refusing to replace it%s\n' "$YELLOW" "$ENV_FILE" "$RESET" >&2
+        exit 1
+      fi
+    fi
+    printf "%s='%s'\n" "$key" "${value//\'/$sq}" >> "$temp_file"
+    chmod 600 "$temp_file"
+    mv -f -- "$temp_file" "$ENV_FILE"
+  )
   printf -v "$key" '%s' "$value"
   WRITTEN_ENV+=("$key")
   printf '  %s✓ wrote%s %s → %s\n' "$GREEN" "$RESET" "$key" "$ENV_FILE"

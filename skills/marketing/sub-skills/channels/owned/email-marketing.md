@@ -185,16 +185,16 @@ Segment/Conditions: [If applicable]
 
 ## Tool Integrations
 
-For implementation, see the [tools registry](https://github.com/coreyhaines31/marketingskills/blob/main/tools/REGISTRY.md). Key email tools:
+For implementation, see the [tools registry](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/REGISTRY.md). Key email tools:
 
 | Tool | Best For | Guide |
 |------|----------|-------|
-| **Customer.io** | Behavior-based automation | [customer-io.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/customer-io.md) |
-| **Mailchimp** | SMB email marketing | [mailchimp.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/mailchimp.md) |
-| **Nitrosend** | AI-native email (sequences via prompts) | [nitrosend.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/nitrosend.md) |
-| **Resend** | Developer-friendly transactional | [resend.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/resend.md) |
-| **SendGrid** | Transactional email at scale | [sendgrid.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/sendgrid.md) |
-| **Kit** | Creator/newsletter focused | [kit.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/kit.md) |
+| **Customer.io** | Behavior-based automation | [customer-io.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/customer-io.md) |
+| **Mailchimp** | SMB email marketing | [mailchimp.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/mailchimp.md) |
+| **Nitrosend** | AI-native email (sequences via prompts) | [nitrosend.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/nitrosend.md) |
+| **Resend** | Developer-friendly transactional | [resend.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/resend.md) |
+| **SendGrid** | Transactional email at scale | [sendgrid.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/sendgrid.md) |
+| **Kit** | Creator/newsletter focused | [kit.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/kit.md) |
 
 ## Related Skills
 

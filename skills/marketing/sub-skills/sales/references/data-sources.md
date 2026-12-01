@@ -43,7 +43,7 @@ Tool selection guide for every prospecting branch.
 - Email accuracy ~60–80% — always validate
 - Bulk export limits apply
 
-**Integration**: see [apollo.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/apollo.md)
+**Integration**: see [apollo.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/apollo.md)
 
 ---
 
@@ -62,7 +62,7 @@ Tool selection guide for every prospecting branch.
 - Per-credit pricing can spike on large lists
 - Complexity overhead — easy to over-engineer workflows
 
-**Integration**: see [clay.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/clay.md)
+**Integration**: see [clay.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/clay.md)
 
 ---
 
@@ -81,7 +81,7 @@ Tool selection guide for every prospecting branch.
 - Overkill for SMB prospecting
 - Locked into multi-year contracts typically
 
-**Integration**: see [zoominfo.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/zoominfo.md)
+**Integration**: see [zoominfo.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/zoominfo.md)
 
 ---
 
@@ -93,7 +93,7 @@ Tool selection guide for every prospecting branch.
 - Coverage and false-positive rates vary by ICP; run the bake-off in [sourcing-and-enrichment.md](sourcing-and-enrichment.md) before committing
 - Verify results anyway; finding an address isn't the same as confirming it
 
-**Integration**: see [fullenrich.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/fullenrich.md) and [leadmagic.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/leadmagic.md)
+**Integration**: see [fullenrich.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/fullenrich.md) and [leadmagic.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/leadmagic.md)
 
 ---
 
@@ -101,7 +101,7 @@ Tool selection guide for every prospecting branch.
 
 Clearbit was absorbed into HubSpot (Breeze Intelligence). Its free tools ended in 2025, and new standalone API access is no longer generally available. Use HubSpot's enrichment if you're on HubSpot; otherwise use the providers above.
 
-**Integration**: see [clearbit.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/clearbit.md)
+**Integration**: see [clearbit.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/clearbit.md)
 
 ---
 
@@ -123,7 +123,7 @@ Clearbit was absorbed into HubSpot (Breeze Intelligence). Its free tools ended i
 - Both are pattern-guessing tools — accuracy depends on the target company's email pattern being inferable
 - Always run results through a dedicated validator (Truelist or similar) before outreach
 
-**Integrations**: see [hunter.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/hunter.md), [snov.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/snov.md)
+**Integrations**: see [hunter.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/hunter.md), [snov.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/snov.md)
 
 ---
 
@@ -142,7 +142,7 @@ Clearbit was absorbed into HubSpot (Breeze Intelligence). Its free tools ended i
 
 **Why this matters**: Cold email reputation craters when bounce rates exceed 2%. Validating before sending is non-negotiable. Apollo/ZoomInfo/Hunter data is often 60–80% accurate — Truelist catches the rest.
 
-**Integration**: see [truelist.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/truelist.md)
+**Integration**: see [truelist.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/truelist.md)
 
 ---
 
@@ -214,7 +214,7 @@ Cross-reference both for high-confidence tech stack signals.
 - Very-popular repos (100K+ stars) are mostly noise; smaller targeted repos (5K–25K) give better signal density
 - Most prospects are individuals, not company contacts directly — need to figure out their company from `company` field or LinkedIn
 
-**Integration**: see [github.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/github.md)
+**Integration**: see [github.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/github.md)
 
 ---
 
@@ -243,7 +243,7 @@ Both tools can technically point at any URL. The hard rule:
 
 Discovery happens on platforms (manual browser-assisted research). Extraction happens on individual public business sites.
 
-**Integrations**: see [firecrawl.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/firecrawl.md), [browserbase.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/browserbase.md)
+**Integrations**: see [firecrawl.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/firecrawl.md), [browserbase.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/browserbase.md)
 
 ---
 
@@ -260,18 +260,18 @@ Discovery happens on platforms (manual browser-assisted research). Extraction ha
 - Privacy/GDPR considerations — verify your privacy policy disclosures
 - Person-level identification raises higher concerns than company-level
 
-**Integration**: see [rb2b.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/rb2b.md)
+**Integration**: see [rb2b.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/rb2b.md)
 
 ## Built into a site platform (Ploy ◆)
 
-Some site platforms identify visitors natively. Ploy, a [Verified Partner](https://github.com/coreyhaines31/marketingskills/blob/main/tools/REGISTRY.md#verified-partners) of this repository (disclosure, not endorsement), returns person, company, title, and pages viewed for visitors to sites hosted on it, with contact enrichment alongside.
+Some site platforms identify visitors natively. Ploy, a [Verified Partner](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/REGISTRY.md#verified-partners) of this repository (disclosure, not endorsement), returns person, company, title, and pages viewed for visitors to sites hosted on it, with contact enrichment alongside.
 
 **Watch out for**:
 - Only works if the site is hosted on Ploy; for any other site use a pixel tool like RB2B, Warmly, or Vector
 - Metered by plan (as of 2026-10: 50 enrichments a month on Starter, 1,000 on Pro)
 - Ploy says no consent banner is needed; the same privacy and person-level cautions as above still apply, and the legal call is yours
 
-**Integration**: see [ploy.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/ploy.md)
+**Integration**: see [ploy.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/ploy.md)
 
 ---
 
