@@ -12,6 +12,8 @@ Use from the [review skill](../SKILL.md) after the user has selected comments an
 
 ## Prepare and submit
 
+If the outcome is Approve, the only findings are Low Code smell or Low Standard violation, and the user selected no comments, submit a bare approval: no inline comments and no overall comment, unless the user supplies one.
+
 Use the user's overall comment if supplied. Otherwise generate it after the outcome choice using this template, and submit without separate approval:
 
 ```markdown
