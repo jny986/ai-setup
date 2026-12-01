@@ -63,6 +63,19 @@ ai-setup config --claude-dir ~/.claude --codex-dir ~/.codex
 Repeat `--claude-dir` or `--codex-dir` to install to several directories per
 client. Passing a flag replaces that client's saved list.
 
+Run `ai-setup config` in a terminal without options to choose defaults
+interactively: which of Claude, Codex and the generic `~/.agents` directory to
+install to, their directories, which agents to install and whether to merge the
+Claude settings template. The first `ai-setup install` or `ai-setup update`
+with no saved configuration runs the same prompts. `--agent <name>` (repeatable)
+installs only some agents and saves the choice.
+
+The CLI tracks installed agent files and template sections in
+`.ai-setup-manifest.json` inside each client directory. `ai-setup update`
+removes tracked agents that were removed from the repository or deselected, and
+removes the managed section of a template that was dropped. Files you edited
+after installation and files the CLI never installed are left alone.
+
 `ai-setup update` applies the components bundled with the installed CLI. To
 refresh those components from Git, update the CLI first:
 

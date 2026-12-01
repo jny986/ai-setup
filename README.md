@@ -51,6 +51,9 @@ settings-merge behavior. Claude's settings template is only applied when
 `--settings-template` is supplied or enabled in saved configuration. `self-update`
 uses `uv tool upgrade` and requires uv.
 
+The first `ai-setup install` or `update` in a terminal with no saved config runs the same
+prompts automatically (skipped when `--client` or a dir flag is given).
+
 Run `ai-setup config` in a terminal for an interactive setup: choose which of Claude
 (`~/.claude`), Codex (`~/.codex`) and the generic `~/.agents` directory are defaults, set
 each directory, pick agents and toggle the Claude settings template. `~/.agents` receives

@@ -9,7 +9,7 @@ import stat
 import subprocess
 import sys
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Annotated
 
 import typer
@@ -224,6 +224,9 @@ TEMPLATE_START, TEMPLATE_END = "<!-- BEGIN ai-setup template -->", "<!-- END ai-
 
 def remove_template(base, relative):
     """Remove the managed section of a dropped template; user content outside it stays."""
+    if not is_managed_path(relative):
+        typer.echo(f"Ignoring invalid manifest entry: {relative}", err=True)
+        return True
     target = base / relative
     try:
         validate_destination(base, target)
@@ -253,9 +256,21 @@ def remove_template(base, relative):
         work.unlink(missing_ok=True)
 
 
+def is_managed_path(relative, prefix=None):
+    """True for a plain relative path (no absolute root or '..'), optionally under a directory prefix."""
+    path = PurePosixPath(relative)
+    if path.is_absolute() or ".." in path.parts or len(path.parts) < 1:
+        return False
+    return prefix is None or (len(path.parts) > 1 and path.parts[0] == prefix)
+
+
 def prune_agents(base, tracked, wanted):
     """Remove tracked agent files no longer wanted; keep ones edited since install."""
     for relative in sorted(set(tracked) - set(wanted)):
+        if not is_managed_path(relative, "agents"):
+            typer.echo(f"Ignoring invalid manifest entry: {relative}", err=True)
+            del tracked[relative]
+            continue
         target = base / relative
         try:
             validate_destination(base, target)
@@ -365,6 +380,9 @@ def install_or_update(
     agent: Annotated[list[str] | None, typer.Option(help="Agent to install; repeat as needed. Saved for later updates. Default: all.")]=None,
 ):
     config = load_config()
+    if not CONFIG.exists() and not (client or claude_dir or codex_dir) and is_interactive():
+        typer.echo("No saved configuration; choosing defaults first.")
+        configure_interactively(config)
     clients = config.get("clients", {})
     override_clients(clients, claude_dir, codex_dir)
     clients = normalise_clients(clients)
@@ -381,7 +399,7 @@ def install_or_update(
     components = set(component or ("agents", "templates"))
     if invalid := components - {"agents", "templates"}:
         raise typer.BadParameter(f"Unknown component(s): {', '.join(sorted(invalid))}")
-    available = sorted(a.name for a in (DATA_ROOT / "agents").iterdir() if a.is_dir())
+    available = available_agents()
     if agent:
         if invalid := set(agent) - set(available):
             raise typer.BadParameter(f"Unknown agent(s): {', '.join(sorted(invalid))}. Available: {', '.join(available)}")
@@ -415,15 +433,16 @@ def install_or_update(
             prune_agents(base, tracked, wanted)
         if "templates" in components:
             files = ["AGENTS.md", "CLAUDE.md"] if selected_client == "claude" else ["AGENTS.md"]
+            template_dir = DATA_ROOT / "templates" / ("claude" if selected_client == "claude" else "codex")
             for name in files:
-                source = DATA_ROOT / "templates" / ("claude" if selected_client == "claude" else "codex") / name
+                source = template_dir / name
                 if source.exists():
                     if update_template(source, base / name, base):
                         if name not in manifest["templates"]:
                             manifest["templates"].append(name)
                     else:
                         failures.append(str(base / name))
-            present = {n for n in files if (DATA_ROOT / "templates" / ("claude" if selected_client == "claude" else "codex") / n).exists()}
+            present = {n for n in files if (template_dir / n).exists()}
             for name in [t for t in manifest["templates"] if t not in present]:
                 if remove_template(base, name):
                     manifest["templates"].remove(name)
@@ -463,6 +482,10 @@ def update(
 ):
     """Update installed agents and templates."""
     install_or_update(client, component, claude_dir, codex_dir, settings_template, agent)
+
+
+def is_interactive():
+    return sys.stdin.isatty()
 
 
 def available_agents():
@@ -512,7 +535,7 @@ def config(
     data = load_config()
     given = any((claude_dir, codex_dir, settings, no_settings, agent, all_agents))
     if interactive is None:
-        interactive = not given and sys.stdin.isatty()
+        interactive = not given and is_interactive()
     if interactive:
         if given:
             raise typer.BadParameter("--interactive cannot be combined with other options")
