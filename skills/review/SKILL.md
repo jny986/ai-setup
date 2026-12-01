@@ -30,6 +30,8 @@ Use the PR number or URL supplied; otherwise use the current branch's PR, and as
 
 Consider all outstanding findings, including prior findings and those the user may not select. Recommend **Approve** when no issues require fixes before approval, including when only minor optional issues remain; recommend **Request changes** when issues need attention before merge. Explain the recommendation. An incomplete essential axis cannot support approval; a missing spec alone need not prevent it.
 
+When the recommendation is Approve and every outstanding finding is Low Code smell or Low Standard violation, recommend posting no comments: approve with no inline comments and no overall comment. Section 4 still lists them for the user to opt in.
+
 Present the completed review for the user's decisions in exactly these five sections, in order. Keep each clear and concise; retain the evidence, limitations and choices needed to complete the review. State when a section has no items.
 
 1. **Findings of the review:** findings by axis, with severity, file/line evidence, impact and remedy. Include findings that cannot be anchored to changed lines and consider them for the verdict.
@@ -40,7 +42,7 @@ Present the completed review for the user's decisions in exactly these five sect
 
 Show no other information in this decision display. The prior-findings continue question, security investigation ticket choices and submission errors remain separate interactions when applicable.
 
-Start each comment with `[Severity][Issue type][Required]` or `[Severity][Issue type][Optional]`, then state concern, impact and suggested change. Required means a fix is needed for approval; Optional means it is not. Severity and required status are independent; explain unusual combinations. Issue types are Security, Code smell, Standard violation, Spec mismatch and UI/UX. Name the affected state or step and audit lens for UI/UX; frame smells as judgment calls.
+Start each comment with `[Severity][Issue type][Required]` or `[Severity][Issue type][Optional]`, then state concern, impact and suggested change. Required means a fix is needed for approval; Optional means it is not. Severity and required status are independent; explain unusual combinations. Every Security issue is Required, whatever its severity, including Low. Issue types are Security, Code smell, Standard violation, Spec mismatch and UI/UX. Name the affected state or step and audit lens for UI/UX; frame smells as judgment calls.
 
 Preserve security severity. For other axes, Critical means severe failure such as data loss; High, major functional or design impact; Medium, meaningful localized impact; Low, minor improvement. Map UI/UX P0–P3 to Critical–Low.
 
