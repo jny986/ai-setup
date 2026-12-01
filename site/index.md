@@ -18,7 +18,7 @@ eyebrow: jny986 / ai-setup
 Install every skill in this package.
 
 ```sh
-npx skills add jny986/ai-setup --skill '*'
+npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --skill '*'
 ```
 
 ### Install specific skills
@@ -26,21 +26,64 @@ npx skills add jny986/ai-setup --skill '*'
 Replace `tdd` and `git` with the names you want from the [Skills reference](./skills.md).
 
 ```sh
-npx skills add jny986/ai-setup --skill tdd --skill git
+npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --skill tdd --skill git
 ```
 
 ### Update skills
 
 ```sh
-npx skills update
+npx skills@1.9.1 add jny986/ai-setup@<new-reviewed-commit> --skill tdd --skill git
 ```
+
+Replace `<new-reviewed-commit>` with a reviewed full commit SHA. A pinned
+source does not move when `skills update` runs.
+
+## Install agents and templates
+
+The `ai-setup` CLI installs the repository's agent definitions and configuration
+templates. It requires uv and Python 3.14 or later. Install the CLI globally:
+
+```sh
+uv tool install --from git+https://github.com/jny986/ai-setup.git ai-setup-cli
+```
+
+Install the agents and templates for Claude Code and Codex:
+
+```sh
+ai-setup install --client claude --client codex
+```
+
+The CLI remembers client locations in `~/.config/ai-setup/config.json` (or
+`$XDG_CONFIG_HOME/ai-setup/config.json`). Set custom locations with:
+
+```sh
+ai-setup config --claude-dir ~/.claude --codex-dir ~/.codex
+```
+
+`ai-setup update` applies the components bundled with the installed CLI. To
+refresh those components from Git, update the CLI first:
+
+```sh
+ai-setup self-update
+ai-setup update
+```
+
+Use `--client claude` or `--client codex` to target one client, and
+`--component agents` or `--component templates` to select what to install.
+Claude's `settings.json` template contains machine-specific paths and hooks.
+Review [the template](./templates.md#place-and-customize) before enabling it
+with `ai-setup config --settings`, then apply it with
+`ai-setup update --client claude`. It is also available for a single update via
+`--settings-template`. Changed files are backed up; template updates preserve
+content outside their managed sections. See the
+[agent](./agents.md) and [template](./templates.md) references for details.
 
 ## Set up a project
 
 If the setup skill isn't already installed globally, install it in the target project:
 
 ```sh
-npx skills add jny986/ai-setup --skill setup
+npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --skill setup
 ```
 
 Then run the skill in your agent from the target project:

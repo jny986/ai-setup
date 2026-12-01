@@ -55,19 +55,21 @@ Run the app at a stable URL (e.g. `http://127.0.0.1:8000`). Any stack works sinc
 ### 2. Install tooling
 
 ```bash
-npx playwright install chromium --with-deps
-which ffmpeg || brew install ffmpeg   # or apt-get install ffmpeg
+pnpm exec playwright install chromium --with-deps
+command -v ffmpeg
 ```
 
-Ask the user before running these: `--with-deps` can install system packages (and need sudo on Linux), as can the ffmpeg install. Use the project's pinned Playwright version (`npx playwright@<pinned>` or the local install), not latest.
+Ask the user before running these: `--with-deps` can install system packages and may need sudo on Linux. If ffmpeg is missing, ask before installing a reviewed exact version through the user's chosen package manager; do not install an unpinned version.
+
+If the project has no local Playwright install, replace `<pinned-version>` with a reviewed exact version in `npx playwright@<pinned-version> install chromium --with-deps`. Keep ffmpeg and other recording tools at the project's reviewed versions where available.
 
 ### 3. Set up the browser context
 
 Create a context with:
 - `viewport` and `recordVideo.size` set to the same size (1280×800 is a good default)
-- `bypassCSP: true` so injected overlays aren't blocked
-- `ignoreHTTPSErrors: true` if you serve a self-signed cert
 - An `addInitScript` that injects the overlay (subtitle bar, step badge, fake cursor) on every page load
+
+Keep the page's CSP and TLS checks enabled. Prefer a locally trusted development certificate and render recording overlays outside the page. If a controlled local demo cannot work without `bypassCSP` or `ignoreHTTPSErrors`, use a dedicated disposable browser context, with test accounts only, and visit only the local demo; never use those flags while browsing production or third-party sites.
 
 Record `Date.now()` when the context starts. Every subtitle logs its offset from that moment, which is what lets narration line up later.
 

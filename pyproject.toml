@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-setup-cli"
+version = "0.1.0"
+description = "Install and update JNY986 AI Setup components"
+readme = "README.md"
+requires-python = ">=3.14"
+# uv tool install/upgrade does not consume uv.lock, so pin the CLI's runtime graph here.
+dependencies = [
+    "annotated-doc==0.0.7",
+    "annotated-types==0.8.0",
+    "colorama==0.4.6; sys_platform == 'win32'",
+    "markdown-it-py==4.3.0",
+    "mdurl==0.1.2",
+    "pydantic==2.14.4",
+    "pydantic-core==2.50.5",
+    "pygments==2.21.0",
+    "rich==15.0.0",
+    "shellingham==1.5.4",
+    "typer==0.29.3",
+    "typing-extensions==4.16.0",
+    "typing-inspection==0.4.5",
+]
+
+[project.scripts]
+ai-setup = "ai_setup:main"
+
+[dependency-groups]
+dev = ["pytest==9.1.1", "yamllint==1.37.1"]
+
+[tool.setuptools]
+py-modules = ["ai_setup"]
+
+[tool.setuptools.data-files]
+"share/ai-setup/agents/explore" = ["agents/explore/agent.md", "agents/explore/explore.toml"]
+"share/ai-setup/agents/review" = ["agents/review/agent.md", "agents/review/review.toml"]
+"share/ai-setup/templates/claude" = ["templates/claude/AGENTS.md", "templates/claude/CLAUDE.md", "templates/claude/settings.json"]
+"share/ai-setup/templates/codex" = ["templates/codex/AGENTS.md"]

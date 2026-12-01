@@ -115,4 +115,4 @@ Decide these before launch and enforce them automatically where your tool allows
 | DMARC monitoring | EasyDMARC, dmarcian, Valimail |
 | List verification | Bouncer, MillionVerifier, NeverBounce, Truelist, ZeroBounce, and others |
 
-Setup guides: [tools registry](https://github.com/coreyhaines31/marketingskills/blob/main/tools/REGISTRY.md).
+Setup guides: [tools registry](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/REGISTRY.md).

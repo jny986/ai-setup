@@ -344,7 +344,7 @@ work:
 1. **Check what's connected.** Ask the user what they schedule with. Many
    scheduling tools (Typefully, Buffer, Marky, and others) expose drafting and
    scheduling through an MCP server or an API, so you can create and schedule
-   posts directly. Check the [tools registry](https://github.com/coreyhaines31/marketingskills/blob/main/tools/REGISTRY.md) for guides.
+   posts directly. Check the [tools registry](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/REGISTRY.md) for guides.
 2. **Create posts as drafts first** — the user approves before anything is
    scheduled. Never auto-publish without an explicit go-ahead.
 3. **Schedule per the calendar you built** (spacing and platform rules from

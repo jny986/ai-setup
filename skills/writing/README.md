@@ -5,7 +5,7 @@ One entry point for exploring ideas, drafting together, editing prose and writin
 ## Install
 
 ```sh
-npx skills add jny986/ai-setup --skill writing
+npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --skill writing
 ```
 
 ## Usage

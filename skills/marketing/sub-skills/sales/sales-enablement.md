@@ -389,11 +389,11 @@ Deliver the right format for each asset type:
 
 ## Tool Integrations
 
-For partner sales enablement, see the [tools registry](https://github.com/coreyhaines31/marketingskills/blob/main/tools/REGISTRY.md):
+For partner sales enablement, see the [tools registry](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/REGISTRY.md):
 
 | Tool | What It Does | Guide |
 |------|-------------|-------|
-| **Introw** | Partner engagement tracking, deal registration, mutual action plans | [introw.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/introw.md) |
+| **Introw** | Partner engagement tracking, deal registration, mutual action plans | [introw.md](https://github.com/coreyhaines31/marketingskills/blob/e85f3cb/tools/integrations/introw.md) |
 
 ---
 

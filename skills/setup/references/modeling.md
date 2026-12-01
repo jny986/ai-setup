@@ -54,7 +54,7 @@ When the user states how something works, check whether the code agrees. If you 
 
 ### Update GLOSSARY.md
 
-When a term is resolved, propose the `GLOSSARY.md` change right there and write it once the user confirms. Use the format in [glossary-format.md](glossary-format.md).
+When a term is resolved, record any glossary change as a candidate. The calling workflow presents glossary and ADR proposals together at its confirmation point; write only the items the user confirms. Use the format in [glossary-format.md](glossary-format.md).
 
 `GLOSSARY.md` should be totally devoid of implementation details. Do not treat `GLOSSARY.md` as a spec, a scratch pad, or a repository for implementation decisions. It is a glossary and nothing else.
 

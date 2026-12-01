@@ -5,7 +5,7 @@ Review a single pull request. Findings are reported without fixing code. For dev
 ## Install
 
 ```sh
-npx skills add jny986/ai-setup --skill review
+npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --skill review
 ```
 
 Install the [code-review](../code-review/README.md) and [security](../security/README.md) skills for the required review and security analysis.

@@ -4,15 +4,29 @@ description: Complete starter files for project instructions and Claude settings
 section: templates
 ---
 
-From a repository checkout, `./install.sh` can copy the instruction
-templates to existing Claude and Codex home directories. It updates a managed
-section in instruction files, preserves other content and saves backups. Claude
-settings are a separate opt-in: object keys merge recursively, template values
-win on conflicts and lists retain unrelated entries while updating previously
-entries it previously added. The installer stores a local history for future
-list updates; on the first merge, existing entries are retained because their
-origin is unknown. Review the settings template before applying it. Python 3 is
-required for template updates.
+From a repository checkout, `./install.sh` can copy the instruction templates
+to existing Claude and Codex home directories. For repeatable installs and
+updates, install the global CLI (uv and Python 3.14 or later are required):
+
+```sh
+uv tool install --from git+https://github.com/jny986/ai-setup.git ai-setup-cli
+ai-setup install --client claude --client codex --component templates
+```
+
+It saves client locations in `~/.config/ai-setup/config.json`. Use
+`ai-setup update --component templates` to update the bundled templates later.
+Run `ai-setup self-update` first to fetch newer templates from Git. It updates a
+managed section in instruction files, preserves other content and saves
+backups. Claude settings are a separate opt-in: object keys merge recursively,
+template values win on conflicts and lists retain unrelated entries while
+updating entries previously added by the installer. The installer stores a
+local history for future list updates; on the first merge, existing entries
+are retained because their origin is unknown. Claude's settings template
+contains machine-specific paths and hooks; inspect it before enabling updates.
+The global CLI applies its bundled settings template. To use customized values,
+merge them into your settings file manually and leave persistent settings
+updates disabled, since later template updates replace conflicts in managed
+values.
 
 ## Place and customize
 

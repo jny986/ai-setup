@@ -80,7 +80,8 @@
     var inviteeIdentity = resourceIdentity(inviteeUri, 'invitee');
     if (!eventIdentity || !inviteeIdentity || eventIdentity.eventId !== inviteeIdentity.eventId) return;
     if (pairSeen(eventIdentity.eventId, inviteeIdentity.inviteeId)) return;
-    window.dataLayer.push({ event: 'calendly_event_scheduled', event_uri: eventUri, invitee_uri: inviteeUri });
+    // Keep resource IDs local for deduplication; invitee IDs may identify a person.
+    window.dataLayer.push({ event: 'calendly_event_scheduled' });
   }
 
   function start() {

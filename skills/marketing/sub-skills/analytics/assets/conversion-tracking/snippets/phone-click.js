@@ -47,17 +47,9 @@
       lastNumber = number;
       lastAt = now;
 
-      // PII: if the site shows visitor-specific numbers (an account page, a
-      // CRM-driven "your rep" number), drop phone_number and link_text here.
-      window.dataLayer.push({
-        event: 'phone_click',
-        phone_number: number,
-        // The visible text, useful when a site shows different numbers per
-        // location or campaign. Trimmed and capped so a whole button's worth
-        // of markup text never lands in the dataLayer.
-        link_text: (link.textContent || '').trim().slice(0, 100),
-        page_path: window.location.pathname
-      });
+      // Keep the number only in local memory for deduplication. It can be
+      // visitor-specific, so do not send it, link text or page path to tags.
+      window.dataLayer.push({ event: 'phone_click' });
     } catch (e) {
       // Never throw back into the page's own click handling.
     }

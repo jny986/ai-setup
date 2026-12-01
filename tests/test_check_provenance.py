@@ -8,7 +8,7 @@ GITMODULES = '[submodule "up"]\n\tpath = source-skills/up\n\turl = https://githu
 
 
 def git(repo, *args):
-    subprocess.run(["git", "-C", str(repo), "-c", "user.email=a@b", "-c", "user.name=t", *args], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.email=a@b", "-c", "user.name=t", "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
 
 
 def based_on(repo, repo_name, version):

@@ -107,7 +107,9 @@ The field snippet posts `%id%`, `%type%`, `%appointmentType%` and `%price%` to t
 
 **Jotform note.** Use one method per form, either the thank-you redirect with `thank-you-page.js` or this snippet, never both. This snippet covers Jotform's iframe and script embeds, where Jotform sends the page a completion message, and passed live checks on both, including a submission Jotform's validation rejected. It doesn't cover the full source-code embed, which sends no such message, so use the redirect there. Payment, multi-page, save-and-continue and captcha forms are untested, so prefer the redirect for those too.
 
-**PII note for `phone-click.js`.** It pushes the clicked number (`phone_number`) and the link text (`link_text`) to the dataLayer, and any tag can forward those. That is fine for a business's own published numbers. If a page shows visitor-specific numbers (an account page, a "your rep" number pulled from a CRM), remove those two fields from the push before installing.
+**Privacy note for `phone-click.js` and `calendly.js`.** Both snippets push only the event name to the dataLayer. Phone numbers and booking resource identifiers stay in local memory for deduplication; they are not sent to tags.
+
+**Data-minimization note for `file-download.js`.** The default event reports only the event name and file extension. It omits the URL, filename, page path and link text so signed links or personalized download labels do not enter the shared dataLayer. Add a public file ID only through an explicit allowlist if per-file reporting is needed.
 
 ## Verifying a snippet works
 

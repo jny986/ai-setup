@@ -5,7 +5,7 @@ A router skill for security work, organised by situation. `SKILL.md` picks a sub
 ## Install
 
 ```sh
-npx skills add jny986/ai-setup --skill security
+npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --skill security
 ```
 
 ## Usage

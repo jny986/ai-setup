@@ -10,17 +10,20 @@ Install the skills with [`npx skills`](https://github.com/vercel-labs/skills):
 
 ```sh
 # Pick skills interactively
-npx skills add jny986/ai-setup
+npx skills@1.9.1 add jny986/ai-setup@REVIEWED_FULL_COMMIT_SHA
 
 # List available skills without installing
-npx skills add jny986/ai-setup --list
+npx skills@1.9.1 add jny986/ai-setup@REVIEWED_FULL_COMMIT_SHA --list
 
 # Install specific skills globally
-npx skills add jny986/ai-setup -g --skill tdd --skill git
+npx skills@1.9.1 add jny986/ai-setup@REVIEWED_FULL_COMMIT_SHA -g --skill tdd --skill git
 
-# Update installed skills
-npx skills update
 ```
+
+These examples pin both the installer version and repository snapshot. To
+update, rerun the relevant install command with a newer reviewed full commit
+SHA in place of `REVIEWED_FULL_COMMIT_SHA`; `skills update` keeps the pinned
+source revision.
 
 To install the included agent definitions and personal configuration templates,
 download and run the installer (requires Bash, curl and Git; config templates
@@ -37,6 +40,30 @@ repository checkout, run the local copy instead:
 ./install.sh
 ```
 
+For a globally available CLI, install it with [uv](https://docs.astral.sh/uv/):
+
+```sh
+uv tool install --from git+https://github.com/jny986/ai-setup.git ai-setup-cli
+ai-setup install --client claude --client codex
+ai-setup config --claude-dir ~/.claude --codex-dir ~/.codex
+ai-setup self-update
+ai-setup update
+```
+
+From a repository checkout, run the CLI with `uv run ai_setup.py ...` or install
+the checkout using `uv tool install .`.
+
+The CLI saves client locations and the Claude settings-template choice in
+`~/.config/ai-setup/config.json` (or `$XDG_CONFIG_HOME/ai-setup/config.json`).
+`update` applies the components bundled with the installed CLI to saved locations;
+it does not fetch a new copy. Run `self-update` first to refresh the CLI and its
+bundled components from Git, then run `update`. Use `--client` and `--component`
+to select targets.
+Agent files and templates keep the installer's backup, managed-section and
+settings-merge behavior. Claude's settings template is only applied when
+`--settings-template` is supplied or enabled in saved configuration. `self-update`
+uses `uv tool upgrade` and requires uv.
+
 The installer detects `~/.agents`, `~/.claude` and `~/.codex`, offers each
 existing client, and lets you choose agents, configuration templates, or both.
 It asks before replacing changed agent definitions. Template updates preserve
@@ -45,16 +72,17 @@ Settings merge recursively: template values replace matching values, while
 lists retain unrelated entries and add template entries. A local template
 history tracks entries added by the installer for later updates. On the first
 merge, existing entries are retained because their origin is unknown. Claude's
-settings template is optional: review its personal paths, hooks, permissions and
-plugins before applying it. Adjust agent models and installed configuration to
-suit your setup.
+settings template is optional and includes machine-specific paths and hooks.
+Review its paths, hooks, permissions and plugins before enabling it with
+`ai-setup config --settings`, then run `ai-setup update --client claude` to
+merge it. Adjust agent models and installed configuration to suit your setup.
 
 ## Set up a project
 
 Install the setup skill for your agent:
 
 ```sh
-npx skills add jny986/ai-setup --skill setup
+npx skills@1.9.1 add jny986/ai-setup@REVIEWED_FULL_COMMIT_SHA --skill setup
 ```
 
 In the target project, run `/setup` to configure project instructions and engineering workflows for the skills already available, migrate domain glossaries, and check readiness. Describe any narrower setup request in plain language, or ask for a read-only readiness check. Setup asks for unresolved project details and shows proposed file changes for approval before applying them. Existing conventions and configuration are preserved on repeat runs.
@@ -101,7 +129,6 @@ The skill configures the issue tracker, optional triage labels, domain doc rules
     ├── OWASP-www-project-agentic-skills-top-10/
     ├── spatie-guidelines-skills/
     ├── claude-dev-suite-claude-dev-suite/
-    ├── haydenschmitty-floorplan/
     ├── SKILLS.md      # Index of every upstream skill
     └── skills.html    # The same index, grouped by repo
 ```
@@ -142,7 +169,7 @@ Check the layout with `python3 scripts/check-marketing-structure.py`: it fails o
 
 ### `source-skills/`
 
-The upstream repos my skills are based on or sit alongside. They're kept as submodules for reference and so I can diff against them, and `npx skills` doesn't install them from this repo. To install one directly, run something like `npx skills add mattpocock/skills`.
+The upstream repos my skills are based on or sit alongside. They're kept as submodules for reference and so I can diff against them, and the `skills` CLI doesn't install them from this repo. To install one directly, run something like `npx skills@1.9.1 add mattpocock/skills@REVIEWED_FULL_COMMIT_SHA`, replacing the placeholder with a reviewed full commit SHA.
 
 | Submodule | Repo | Author |
 |-----------|------|--------|
@@ -165,7 +192,6 @@ The upstream repos my skills are based on or sit alongside. They're kept as subm
 | `OWASP-www-project-agentic-skills-top-10` | [OWASP/www-project-agentic-skills-top-10](https://github.com/OWASP/www-project-agentic-skills-top-10) | OWASP |
 | `spatie-guidelines-skills` | [spatie/guidelines-skills](https://github.com/spatie/guidelines-skills) | Spatie |
 | `claude-dev-suite-claude-dev-suite` | [claude-dev-suite/claude-dev-suite](https://github.com/claude-dev-suite/claude-dev-suite) | claude-dev-suite |
-| `haydenschmitty-floorplan` | [haydenschmitty/floorplan](https://github.com/haydenschmitty/floorplan) | Hayden Smith |
 
 Fetch or update the submodules:
 
