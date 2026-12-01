@@ -13,12 +13,16 @@ eyebrow: jny986 / ai-setup
 
 ## Install the skills
 
-### Install all skills
-
-Install every skill in this package.
+Skills install with the `ai-setup` CLI, which requires uv and Python 3.14 or later:
 
 ```sh
-npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --skill '*'
+uv tool install --from git+https://github.com/jny986/ai-setup.git ai-setup-cli
+```
+
+### Install all skills
+
+```sh
+ai-setup install --component skills
 ```
 
 ### Install specific skills
@@ -26,28 +30,30 @@ npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --skill '*'
 Replace `tdd` and `git` with the names you want from the [Skills reference](./skills.md).
 
 ```sh
-npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --skill tdd --skill git
+ai-setup install --component skills --skill tdd --skill git
 ```
+
+The selection is saved and reused by later updates. Clear it with `ai-setup config --all-skills`.
 
 ### Update skills
 
 ```sh
-npx skills@1.9.1 add jny986/ai-setup@<new-reviewed-commit> --skill tdd --skill git
+ai-setup self-update
+ai-setup update --component skills
 ```
 
-Replace `<new-reviewed-commit>` with a reviewed full commit SHA. A pinned
-source does not move when `skills update` runs.
+`self-update` refreshes the CLI and its bundled skills from Git; `update` applies them.
 
 ## Install agents and templates
 
-The `ai-setup` CLI installs the repository's agent definitions and configuration
-templates. It requires uv and Python 3.14 or later. Install the CLI globally:
+The `ai-setup` CLI installs the repository's skills, agent definitions and
+configuration templates. It requires uv and Python 3.14 or later. Install the CLI globally:
 
 ```sh
 uv tool install --from git+https://github.com/jny986/ai-setup.git ai-setup-cli
 ```
 
-Install the agents and templates for Claude Code and Codex:
+Install the skills, agents and templates for Claude Code and Codex:
 
 ```sh
 ai-setup install --client claude --client codex
@@ -65,16 +71,19 @@ client. Passing a flag replaces that client's saved list.
 
 Run `ai-setup config` in a terminal without options to choose defaults
 interactively: which of Claude, Codex and the generic `~/.agents` directory to
-install to, their directories, which agents to install and whether to merge the
+install to, their directories, which agents and skills to install and whether to merge the
 Claude settings template. The first `ai-setup install` or `ai-setup update`
 with no saved configuration runs the same prompts. `--agent <name>` (repeatable)
-installs only some agents and saves the choice.
+installs only some agents and saves the choice; `--skill <name>` does the same
+for skills. Each skill is copied to `skills/<name>/` in the client directory.
 
-The CLI tracks installed agent files and template sections in
+The CLI tracks installed agent and skill files and template sections in
 `.ai-setup-manifest.json` inside each client directory. `ai-setup update`
-removes tracked agents that were removed from the repository or deselected, and
-removes the managed section of a template that was dropped. Files you edited
-after installation and files the CLI never installed are left alone.
+removes tracked agents and skill files that were removed from the repository or
+deselected, and removes the managed section of a template that was dropped.
+Files the CLI never installed are left alone, and removal keeps files you
+edited after installation. When an update replaces a file you edited, the CLI
+backs it up first.
 
 `ai-setup update` applies the components bundled with the installed CLI. To
 refresh those components from Git, update the CLI first:
@@ -85,7 +94,8 @@ ai-setup update
 ```
 
 Use `--client claude` or `--client codex` to target one client, and
-`--component agents` or `--component templates` to select what to install.
+`--component agents`, `--component skills` or `--component templates` to select
+what to install.
 Claude's `settings.json` template contains machine-specific paths and hooks.
 Review [the template](./templates.md#place-and-customize) before enabling it
 with `ai-setup config --settings`, then apply it with
@@ -99,7 +109,7 @@ content outside their managed sections. See the
 If the setup skill isn't already installed globally, install it in the target project:
 
 ```sh
-npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --skill setup
+ai-setup install --component skills --skill setup
 ```
 
 Then run the skill in your agent from the target project:

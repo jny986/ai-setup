@@ -5,8 +5,10 @@ A router skill over the marketing sub-skills for SaaS and software products. `SK
 ## Install
 
 ```sh
-npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --skill marketing
+ai-setup install --component skills --skill marketing
 ```
+
+`--skill` replaces your saved skill selection; repeat it to keep other skills installed.
 
 ## Usage
 

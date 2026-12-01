@@ -5,8 +5,10 @@ A router skill for git and pull request workflows. `SKILL.md` picks a sub-skill 
 ## Install
 
 ```sh
-npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --skill git
+ai-setup install --component skills --skill git
 ```
+
+`--skill` replaces your saved skill selection; repeat it to keep other skills installed.
 
 ## Usage
 

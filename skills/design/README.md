@@ -5,8 +5,10 @@ A router skill for visual design work. It includes workflows for product context
 ## Install
 
 ```sh
-npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --skill design
+ai-setup install --component skills --skill design
 ```
+
+`--skill` replaces your saved skill selection; repeat it to keep other skills installed.
 
 ## Resources
 
