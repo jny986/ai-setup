@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install and update ai-setup agents and configuration templates."""
+"""Install and update ai-setup agents, skills and configuration templates."""
 
 import hashlib
 import json
@@ -83,13 +83,16 @@ def load_config():
         agents = data.get("agents")
         if agents is not None and (not isinstance(agents, list) or not all(isinstance(a, str) for a in agents)):
             raise ValueError(f"Invalid agents option in config: {CONFIG}")
+        skills = data.get("skills")
+        if skills is not None and (not isinstance(skills, list) or not all(isinstance(s, str) for s in skills)):
+            raise ValueError(f"Invalid skills option in config: {CONFIG}")
         settings = data.get("settings", False)
         if not isinstance(settings, bool):
             raise ValueError(f"Invalid settings option in config: {CONFIG}")
         if "clients" not in data:
             clients = default_clients()
-        return {"clients": {name: as_list(locations) for name, locations in clients.items()}, "settings": settings, "agents": agents}
-    return {"clients": default_clients(), "settings": False, "agents": None}
+        return {"clients": {name: as_list(locations) for name, locations in clients.items()}, "settings": settings, "agents": agents, "skills": skills}
+    return {"clients": default_clients(), "settings": False, "agents": None, "skills": None}
 
 
 def default_clients():
@@ -128,7 +131,7 @@ def default_file_mode():
     return 0o666 & ~current
 
 
-def install_file(source, destination, root):
+def install_file(source, destination, root, backup=True, quiet=False):
     source, destination, root = Path(source), Path(destination), Path(root)
     try:
         validate_destination(root, destination)
@@ -140,17 +143,18 @@ def install_file(source, destination, root):
         and source.read_bytes() == destination.read_bytes()
         and (destination.name != "settings.json" or stat.S_IMODE(destination.stat().st_mode) == 0o600)
     ):
-        typer.echo(f"Already up to date: {destination}")
+        if not quiet:
+            typer.echo(f"Already up to date: {destination}")
         return True
     destination.parent.mkdir(parents=True, exist_ok=True)
     validate_destination(root, destination)
-    if destination.exists():
+    if destination.exists() and backup:
         suffix = 0
         while True:
             ending = ".bak" if suffix == 0 else f".bak.{suffix}"
-            backup = destination.with_name(destination.name + ending)
+            backup_path = destination.with_name(destination.name + ending)
             try:
-                fd = os.open(backup, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                fd = os.open(backup_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
                 break
             except FileExistsError:
                 suffix += 1
@@ -162,9 +166,9 @@ def install_file(source, destination, root):
                 if destination.name != "settings.json":
                     os.fchmod(stream.fileno(), stat.S_IMODE(destination.stat().st_mode))
         except Exception:
-            backup.unlink(missing_ok=True)
+            backup_path.unlink(missing_ok=True)
             raise
-        typer.echo(f"Backup: {backup}")
+        typer.echo(f"Backup: {backup_path}")
     mode = 0o600 if destination.name == "settings.json" else (
         stat.S_IMODE(destination.stat().st_mode) if destination.exists() else default_file_mode()
     )
@@ -180,7 +184,8 @@ def install_file(source, destination, root):
         temporary.replace(destination)
     finally:
         temporary.unlink(missing_ok=True)
-    typer.echo(f"Installed: {destination}")
+    if not quiet:
+        typer.echo(f"Installed: {destination}")
     return True
 
 
@@ -192,30 +197,37 @@ def file_hash(path):
 
 
 def load_manifest(base):
-    """Return {"agents": {relative path: sha256}, "templates": [relative path]} for a client dir."""
+    """Return {"agents": {path: sha256}, "skills": {path: sha256}, "templates": [path]} for a client dir."""
     path = base / MANIFEST
     if not path.exists():
-        return {"agents": {}, "templates": []}
+        return {"agents": {}, "skills": {}, "templates": []}
     if path.is_symlink() or not path.is_file():
         raise ValueError(f"Cannot read install manifest: {path}")
     data = json.loads(path.read_text(encoding="utf-8"))
     agents = data.get("agents") if isinstance(data, dict) else None
+    skills = data.get("skills", {}) if isinstance(data, dict) else None
     templates = data.get("templates", []) if isinstance(data, dict) else None
     if (
         not isinstance(agents, dict)
         or not all(isinstance(k, str) and isinstance(v, str) for k, v in agents.items())
+        or not isinstance(skills, dict)
+        or not all(isinstance(k, str) and isinstance(v, str) for k, v in skills.items())
         or not isinstance(templates, list)
         or not all(isinstance(t, str) for t in templates)
     ):
         raise ValueError(f"Invalid install manifest: {path}")
-    return {"agents": agents, "templates": templates}
+    return {"agents": agents, "skills": skills, "templates": templates}
 
 
 def save_manifest(base, manifest):
     path = base / MANIFEST
     validate_destination(base, path)
     base.mkdir(parents=True, exist_ok=True)
-    data = {"agents": dict(sorted(manifest["agents"].items())), "templates": sorted(set(manifest["templates"]))}
+    data = {
+        "agents": dict(sorted(manifest["agents"].items())),
+        "skills": dict(sorted(manifest["skills"].items())),
+        "templates": sorted(set(manifest["templates"])),
+    }
     write_private_file(path, json.dumps(data, indent=2) + "\n")
 
 
@@ -264,10 +276,17 @@ def is_managed_path(relative, prefix=None):
     return prefix is None or (len(path.parts) > 1 and path.parts[0] == prefix)
 
 
-def prune_agents(base, tracked, wanted):
-    """Remove tracked agent files no longer wanted; keep ones edited since install."""
+def remove_empty_parents(stop, directory):
+    """Remove empty directories from `directory` up to, but not including, `stop`."""
+    while directory != stop and directory.is_dir() and not any(directory.iterdir()):
+        directory.rmdir()
+        directory = directory.parent
+
+
+def prune_tracked(base, tracked, wanted, prefix):
+    """Remove tracked files under `prefix` no longer wanted; keep ones edited since install."""
     for relative in sorted(set(tracked) - set(wanted)):
-        if not is_managed_path(relative, "agents"):
+        if not is_managed_path(relative, prefix):
             typer.echo(f"Ignoring invalid manifest entry: {relative}", err=True)
             del tracked[relative]
             continue
@@ -285,7 +304,63 @@ def prune_agents(base, tracked, wanted):
         else:
             target.unlink()
             typer.echo(f"Removed: {target}")
+            remove_empty_parents(base / prefix, target.parent)
         del tracked[relative]
+
+
+def available_skills():
+    """Skill directories bundled with the CLI (each holds a SKILL.md)."""
+    root = DATA_ROOT / "skills"
+    if not root.is_dir():
+        return []
+    return sorted(d.name for d in root.iterdir() if d.is_dir() and (d / "SKILL.md").is_file())
+
+
+def match_source_executable(source, target):
+    """Give `target` execute bits where it is readable if `source` is executable; keep its other bits."""
+    if source.stat().st_mode & 0o111:
+        mode = stat.S_IMODE(target.stat().st_mode)
+        target.chmod(mode | ((mode & 0o444) >> 2))
+
+
+def install_skills(base, names, tracked, wanted):
+    """Copy whole skill directories into base/skills; return paths that could not be installed safely.
+
+    Files unchanged since the last install are replaced without a backup; anything else
+    that differs (edited or pre-existing) is backed up first.
+    """
+    failures = []
+    for name in names:
+        source_root = DATA_ROOT / "skills" / name
+        installed = unchanged = 0
+        for source in sorted(source_root.rglob("*")):
+            inner = source.relative_to(source_root)
+            # Same filter as setup.py, so a checkout installs exactly what the wheel ships.
+            if source.is_symlink() or not source.is_file() or any(p.startswith(".") or p == "__pycache__" for p in inner.parts):
+                continue
+            relative = (Path("skills") / name / inner).as_posix()
+            wanted[relative] = source
+            target = base / relative
+            try:
+                validate_destination(base, target)
+            except ValueError as error:
+                typer.echo(f"Skipping unsafe destination: {error}", err=True)
+                failures.append(str(target))
+                continue
+            if target.is_file() and target.read_bytes() == source.read_bytes():
+                tracked[relative] = file_hash(target)
+                match_source_executable(source, target)
+                unchanged += 1
+                continue
+            owned = relative in tracked and target.is_file() and file_hash(target) == tracked[relative]
+            if install_file(source, target, base, backup=not owned, quiet=True):
+                tracked[relative] = file_hash(target)
+                installed += 1
+                match_source_executable(source, target)
+            else:
+                failures.append(str(target))
+        typer.echo(f"Skill {name}: {installed} installed, {unchanged} unchanged")
+    return failures
 
 
 def update_template(source, destination, root):
@@ -378,6 +453,7 @@ def install_or_update(
     codex_dir: Annotated[list[Path] | None, typer.Option(help="Codex configuration directory; repeat for multiple.")]=None,
     settings_template: Annotated[bool, typer.Option(help="Also merge Claude settings.json template.")]=False,
     agent: Annotated[list[str] | None, typer.Option(help="Agent to install; repeat as needed. Saved for later updates. Default: all.")]=None,
+    skill: Annotated[list[str] | None, typer.Option(help="Skill to install; repeat as needed. Saved for later updates. Default: all.")]=None,
 ):
     config = load_config()
     if not CONFIG.exists() and not (client or claude_dir or codex_dir) and is_interactive():
@@ -396,8 +472,8 @@ def install_or_update(
         clients.setdefault(name, [str(Path.home() / f".{name}")])
     if not selected:
         raise typer.BadParameter("No clients selected. Run `ai-setup config` or use --client claude/codex/agents.")
-    components = set(component or ("agents", "templates"))
-    if invalid := components - {"agents", "templates"}:
+    components = set(component or ("agents", "skills", "templates"))
+    if invalid := components - {"agents", "skills", "templates"}:
         raise typer.BadParameter(f"Unknown component(s): {', '.join(sorted(invalid))}")
     available = available_agents()
     if agent:
@@ -405,6 +481,12 @@ def install_or_update(
             raise typer.BadParameter(f"Unknown agent(s): {', '.join(sorted(invalid))}. Available: {', '.join(available)}")
         config["agents"] = sorted(set(agent))
     chosen = set(config.get("agents") or available)
+    skills_available = available_skills()
+    if skill:
+        if invalid := set(skill) - set(skills_available):
+            raise typer.BadParameter(f"Unknown skill(s): {', '.join(sorted(invalid))}. Available: {', '.join(skills_available)}")
+        config["skills"] = sorted(set(skill))
+    chosen_skills = set(config.get("skills") or skills_available)
     config["clients"] = clients
     save_config(config)
     failures = []
@@ -430,7 +512,15 @@ def install_or_update(
                         tracked[relative] = file_hash(target)
                     else:
                         failures.append(str(target))
-            prune_agents(base, tracked, wanted)
+            prune_tracked(base, tracked, wanted, "agents")
+        if "skills" in components and not skills_available and not (DATA_ROOT / "skills").is_dir():
+            typer.echo(f"Bundled skills not found in {DATA_ROOT}; leaving installed skills unchanged.", err=True)
+        elif "skills" in components and chosen_skills and not chosen_skills & set(skills_available):
+            typer.echo(f"None of the saved skills exist ({', '.join(sorted(chosen_skills))}); leaving installed skills unchanged.", err=True)
+        elif "skills" in components:
+            wanted = {}
+            failures += install_skills(base, sorted(chosen_skills & set(skills_available)), manifest["skills"], wanted)
+            prune_tracked(base, manifest["skills"], wanted, "skills")
         if "templates" in components:
             files = ["AGENTS.md", "CLAUDE.md"] if selected_client == "claude" else ["AGENTS.md"]
             template_dir = DATA_ROOT / "templates" / ("claude" if selected_client == "claude" else "codex")
@@ -466,9 +556,10 @@ def install(
     codex_dir: Annotated[list[Path] | None, typer.Option(help="Codex configuration directory; repeat for multiple.")]=None,
     settings_template: Annotated[bool, typer.Option(help="Also merge Claude settings.json template.")]=False,
     agent: Annotated[list[str] | None, typer.Option(help="Agent to install; repeat as needed. Saved for later updates. Default: all.")]=None,
+    skill: Annotated[list[str] | None, typer.Option(help="Skill to install; repeat as needed. Saved for later updates. Default: all.")]=None,
 ):
-    """Install selected agents and templates."""
-    install_or_update(client, component, claude_dir, codex_dir, settings_template, agent)
+    """Install selected agents, skills and templates."""
+    install_or_update(client, component, claude_dir, codex_dir, settings_template, agent, skill)
 
 
 @app.command()
@@ -479,9 +570,10 @@ def update(
     codex_dir: Annotated[list[Path] | None, typer.Option(help="Codex configuration directory; repeat for multiple.")]=None,
     settings_template: Annotated[bool, typer.Option(help="Also merge Claude settings.json template.")]=False,
     agent: Annotated[list[str] | None, typer.Option(help="Agent to install; repeat as needed. Saved for later updates. Default: all.")]=None,
+    skill: Annotated[list[str] | None, typer.Option(help="Skill to install; repeat as needed. Saved for later updates. Default: all.")]=None,
 ):
-    """Update installed agents and templates."""
-    install_or_update(client, component, claude_dir, codex_dir, settings_template, agent)
+    """Update installed agents, skills and templates."""
+    install_or_update(client, component, claude_dir, codex_dir, settings_template, agent, skill)
 
 
 def is_interactive():
@@ -517,6 +609,20 @@ def configure_interactively(data):
         if invalid := set(chosen) - set(names):
             raise typer.BadParameter(f"Unknown agent(s): {', '.join(sorted(invalid))}")
         data["agents"] = chosen
+    skill_names = available_skills()
+    if skill_names:
+        current = data.get("skills")
+        typer.echo(f"Skills: {', '.join(skill_names)}")
+        answer = typer.prompt("Skills to install (comma-separated, or 'all')", default=",".join(current) if current else "all")
+        if answer.strip().lower() == "all":
+            data["skills"] = None
+        else:
+            chosen = sorted({s.strip() for s in answer.split(",") if s.strip()})
+            if not chosen:
+                raise typer.BadParameter("Name at least one skill, or answer 'all'")
+            if invalid := set(chosen) - set(skill_names):
+                raise typer.BadParameter(f"Unknown skill(s): {', '.join(sorted(invalid))}")
+            data["skills"] = chosen
     data["settings"] = typer.confirm("Merge Claude settings.json template on update?", default=data.get("settings", False)) if "claude" in clients else False
     data["clients"] = clients
 
@@ -529,11 +635,13 @@ def config(
     no_settings: Annotated[bool, typer.Option("--no-settings", help="Disable Claude settings template updates.")]=False,
     agent: Annotated[list[str] | None, typer.Option(help="Save the agents to install; repeat as needed.")]=None,
     all_agents: Annotated[bool, typer.Option("--all-agents", help="Install every agent (clear saved selection).")]=False,
+    skill: Annotated[list[str] | None, typer.Option(help="Save the skills to install; repeat as needed.")]=None,
+    all_skills: Annotated[bool, typer.Option("--all-skills", help="Install every skill (clear saved selection).")]=False,
     interactive: Annotated[bool | None, typer.Option("--interactive/--no-interactive", help="Prompt for defaults. Default: when no options are given in a terminal.")]=None,
 ):
-    """Interactively (or via options) save default clients, directories and agents."""
+    """Interactively (or via options) save default clients, directories, agents and skills."""
     data = load_config()
-    given = any((claude_dir, codex_dir, settings, no_settings, agent, all_agents))
+    given = any((claude_dir, codex_dir, settings, no_settings, agent, all_agents, skill, all_skills))
     if interactive is None:
         interactive = not given and is_interactive()
     if interactive:
@@ -550,10 +658,18 @@ def config(
         raise typer.BadParameter("--settings and --no-settings cannot be used together")
     if agent and all_agents:
         raise typer.BadParameter("--agent and --all-agents cannot be used together")
+    if skill and all_skills:
+        raise typer.BadParameter("--skill and --all-skills cannot be used together")
     if agent:
         data["agents"] = sorted(set(agent))
     if all_agents:
         data["agents"] = None
+    if skill:
+        if invalid := set(skill) - set(available_skills()):
+            raise typer.BadParameter(f"Unknown skill(s): {', '.join(sorted(invalid))}. Available: {', '.join(available_skills())}")
+        data["skills"] = sorted(set(skill))
+    if all_skills:
+        data["skills"] = None
     if settings:
         data["settings"] = True
     if no_settings:

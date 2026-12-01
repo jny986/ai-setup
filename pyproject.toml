@@ -34,8 +34,4 @@ dev = ["pytest==9.1.1", "yamllint==1.37.1"]
 [tool.setuptools]
 py-modules = ["ai_setup"]
 
-[tool.setuptools.data-files]
-"share/ai-setup/agents/explore" = ["agents/explore/agent.md", "agents/explore/explore.toml"]
-"share/ai-setup/agents/review" = ["agents/review/agent.md", "agents/review/review.toml"]
-"share/ai-setup/templates/claude" = ["templates/claude/AGENTS.md", "templates/claude/CLAUDE.md", "templates/claude/settings.json"]
-"share/ai-setup/templates/codex" = ["templates/codex/AGENTS.md"]
+# Data files (agents, skills, templates) are collected by setup.py.

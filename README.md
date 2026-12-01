@@ -6,31 +6,13 @@ Read the [documentation site](https://ai.jny986.com/) for setup guidance and sea
 
 ## Install
 
-Install the skills with [`npx skills`](https://github.com/vercel-labs/skills):
-
-```sh
-# Pick skills interactively
-npx skills@1.9.1 add jny986/ai-setup@REVIEWED_FULL_COMMIT_SHA
-
-# List available skills without installing
-npx skills@1.9.1 add jny986/ai-setup@REVIEWED_FULL_COMMIT_SHA --list
-
-# Install specific skills globally
-npx skills@1.9.1 add jny986/ai-setup@REVIEWED_FULL_COMMIT_SHA -g --skill tdd --skill git
-
-```
-
-These examples pin both the installer version and repository snapshot. To
-update, rerun the relevant install command with a newer reviewed full commit
-SHA in place of `REVIEWED_FULL_COMMIT_SHA`; `skills update` keeps the pinned
-source revision.
-
-To install the included agent definitions and personal configuration templates,
-install the global CLI with [uv](https://docs.astral.sh/uv/):
+Install the skills, agent definitions and personal configuration templates with the
+global CLI, installed with [uv](https://docs.astral.sh/uv/):
 
 ```sh
 uv tool install --from git+https://github.com/jny986/ai-setup.git ai-setup-cli
 ai-setup install --client claude --client codex
+ai-setup install --component skills --skill tdd --skill git  # only these skills
 ai-setup config --claude-dir ~/.claude --codex-dir ~/.codex
 ai-setup config --claude-dir ~/.claude --claude-dir ~/.claude-work  # repeat for multiple
 ai-setup self-update
@@ -62,13 +44,16 @@ instead (`--claude-dir` etc.) to skip the prompts.
 
 Install a subset of agents with `--agent` (repeatable, e.g. `ai-setup install --agent review`).
 The selection is saved and reused by `update`; clear it with `ai-setup config --all-agents`.
-Installed agent files are tracked in `.ai-setup-manifest.json` in each client directory.
-On `update`, tracked agents that were removed from the repo, or deselected, are deleted.
-A tracked file edited since install is kept, with a warning.
+Skills work the same way: `--skill` (e.g. `ai-setup install --skill tdd --skill git`) and
+`ai-setup config --all-skills`. Each skill is copied whole to `skills/<name>/` in every
+selected client directory (`~/.claude/skills`, `~/.codex/skills`, `~/.agents/skills`).
+Installed agent and skill files are tracked in `.ai-setup-manifest.json` in each client directory.
+On `update`, tracked agents and skill files that were removed from the repo, or deselected, are deleted.
+A tracked file edited since install is kept, with a warning. Skills the CLI never installed are left alone.
 
 The CLI installs to the clients saved by `ai-setup config` whose directories exist;
-use `--component` to choose agents, templates, or both.
-It asks before replacing changed agent definitions. Template updates preserve
+use `--component` (repeatable) to choose agents, skills, templates, or any mix; the default is all three.
+Changed agent and skill files are backed up before they are replaced. Template updates preserve
 existing instructions outside a managed section and save numbered backups.
 Settings merge recursively: template values replace matching values, while
 lists retain unrelated entries and add template entries. A local template
@@ -84,7 +69,7 @@ merge it. Adjust agent models and installed configuration to suit your setup.
 Install the setup skill for your agent:
 
 ```sh
-npx skills@1.9.1 add jny986/ai-setup@REVIEWED_FULL_COMMIT_SHA --skill setup
+ai-setup install --component skills --skill setup
 ```
 
 In the target project, run `/setup` to configure project instructions and engineering workflows for the skills already available, migrate domain glossaries, and check readiness. Describe any narrower setup request in plain language, or ask for a read-only readiness check. Setup asks for unresolved project details and shows proposed file changes for approval before applying them. Existing conventions and configuration are preserved on repeat runs.
@@ -137,7 +122,7 @@ The skill configures the issue tracker, optional triage labels, domain doc rules
 
 ### `skills/`
 
-These are the skills that `npx skills` installs. Each one's `SKILL.md` frontmatter records where it came from:
+These are the skills that `ai-setup` installs. Each one's `SKILL.md` frontmatter records where it came from:
 
 ```yaml
 metadata:
@@ -171,7 +156,7 @@ Check the layout with `python3 scripts/check-marketing-structure.py`: it fails o
 
 ### `source-skills/`
 
-The upstream repos my skills are based on or sit alongside. They're kept as submodules for reference and so I can diff against them, and the `skills` CLI doesn't install them from this repo. To install one directly, run something like `npx skills@1.9.1 add mattpocock/skills@REVIEWED_FULL_COMMIT_SHA`, replacing the placeholder with a reviewed full commit SHA.
+The upstream repos my skills are based on or sit alongside. They're kept as submodules for reference and so I can diff against them, and `ai-setup` doesn't install them from this repo. See each upstream repo for its own installation instructions.
 
 | Submodule | Repo | Author |
 |-----------|------|--------|

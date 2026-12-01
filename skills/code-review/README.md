@@ -5,8 +5,10 @@ Review development changes, a branch against a fixed point, pending changes, or 
 ## Install
 
 ```sh
-npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --skill code-review
+ai-setup install --component skills --skill code-review
 ```
+
+`--skill` replaces your saved skill selection; repeat it to keep other skills installed.
 
 Install the [security skill](../security/README.md) for the required security analysis.
 
