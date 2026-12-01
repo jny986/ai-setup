@@ -5,7 +5,7 @@ Review development changes, a branch against a fixed point, pending changes, or 
 ## Install
 
 ```sh
-npx skills add jny986/ai-setup --skill code-review
+npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit> --skill code-review
 ```
 
 Install the [security skill](../security/README.md) for the required security analysis.

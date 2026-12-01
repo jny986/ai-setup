@@ -39,8 +39,12 @@ _clear() {
 # env_file_unsafe succeeds when ENV_FILE is inside a git repo but not git-ignored,
 # i.e. when git would track the secrets write_env stores there.
 env_file_unsafe() {
-  local env_dir
+  local env_dir logical_dir physical_dir
+  [[ -L "$ENV_FILE" ]] && return 0
   env_dir=$(dirname "$ENV_FILE")
+  logical_dir=$(cd "$env_dir" 2>/dev/null && pwd -L) || return 0
+  physical_dir=$(cd "$env_dir" 2>/dev/null && pwd -P) || return 0
+  [[ "$logical_dir" != "$physical_dir" ]] && return 0
   git -C "$env_dir" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
     && ! git -C "$env_dir" check-ignore -q "$(basename "$ENV_FILE")"
 }
@@ -147,54 +151,88 @@ ask_secret() {
 }
 
 # write_env KEY VALUE upserts KEY='VALUE' into ENV_FILE (replaces any existing
-# line) and sets $KEY. Idempotent. Creates ENV_FILE at mode 0600; writes through
-# a symlink and keeps an existing file's mode.
+# line) and sets $KEY. Idempotent. Creates and replaces ENV_FILE at mode 0600,
+# and rejects symlink destinations.
 write_env() {
-  local key="$1" value="$2" sq="'\\''" prev_trap
+  local key="$1" value="$2" sq="'\\''" prev_trap env_dir grep_status
+  if [[ -L "$ENV_FILE" || ( -e "$ENV_FILE" && ! -f "$ENV_FILE" ) ]]; then
+    printf '  %s✗ refusing to write through a non-regular destination: %s%s\n' "$YELLOW" "$ENV_FILE" "$RESET" >&2
+    exit 1
+  fi
   # Refuse to write secrets to a file git would track.
   if env_file_unsafe; then
     printf '  %s✗ %s is inside a git repo but not git-ignored; add it to .gitignore first%s\n' "$YELLOW" "$ENV_FILE" "$RESET" >&2
     exit 1
   fi
   [[ -e "$ENV_FILE" ]] || (umask 077 && : > "$ENV_FILE")
-  _WIZ_TMP=$(mktemp)
+  env_dir=$(dirname "$ENV_FILE")
+  _WIZ_TMP=$(mktemp "${ENV_FILE}.tmp.XXXXXXXX")
+  if git -C "$env_dir" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
+    && ! git -C "$env_dir" check-ignore -q -- "$(basename "$_WIZ_TMP")"; then
+    rm -f -- "$_WIZ_TMP"
+    printf '  %s✗ temporary secret file is not git-ignored; add a matching ignore rule before saving%s\n' "$YELLOW" "$RESET" >&2
+    exit 1
+  fi
   # EXIT only: a trapped INT would let the script carry on after Ctrl-C. Bash runs the EXIT
   # trap when Ctrl-C ends the script. Restore any EXIT trap the wizard already set.
   prev_trap=$(trap -p EXIT)
   trap 'rm -f "$_WIZ_TMP"' EXIT
-  grep -vE "^${key}=" "$ENV_FILE" > "$_WIZ_TMP" || true
+  if grep -vE "^${key}=" "$ENV_FILE" > "$_WIZ_TMP"; then
+    :
+  else
+    grep_status=$?
+    if (( grep_status != 1 )); then
+      rm -f -- "$_WIZ_TMP"
+      printf '  %s✗ could not read %s; refusing to replace it%s\n' "$YELLOW" "$ENV_FILE" "$RESET" >&2
+      exit 1
+    fi
+  fi
   printf "%s='%s'\n" "$key" "${value//\'/$sq}" >> "$_WIZ_TMP"
-  cat "$_WIZ_TMP" > "$ENV_FILE"
-  rm -f "$_WIZ_TMP"
+  chmod 600 "$_WIZ_TMP"
+  mv -f -- "$_WIZ_TMP" "$ENV_FILE"
   if [[ -n "$prev_trap" ]]; then eval "$prev_trap"; else trap - EXIT; fi
   printf -v "$key" '%s' "$value"
   WRITTEN_ENV+=("$key")
   printf '  %s✓ wrote%s %s → %s\n' "$GREEN" "$RESET" "$key" "$ENV_FILE"
 }
 
-# set_secret NAME VALUE sets a GitHub Actions repo secret via gh. Falls back
+# set_secret HOST/OWNER/REPO NAME VALUE sets a GitHub Actions repo secret via gh. Falls back
 # to a warning (and records it) if gh is unavailable or unauthenticated.
 set_secret() {
-  local name="$1" value="$2"
-  if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-    if printf '%s' "$value" | gh secret set "$name" >/dev/null 2>&1; then
-      WRITTEN_SECRET+=("$name")
-      printf '  %s✓ set%s GitHub secret %s\n' "$GREEN" "$RESET" "$name"
-      return
-    fi
+  local repo="$1" name="$2" value="$3"
+  if [[ ! "$repo" =~ ^[[:alnum:].-]+/[[:alnum:]_.-]+/[[:alnum:]_.-]+$ ]]; then
+    SKIPPED+=("GitHub secret $name (provide an explicit HOST/OWNER/REPO target)")
+    warn "skipped GitHub secret $name: target must include HOST/OWNER/REPO"
+    return
   fi
-  SKIPPED+=("GitHub secret $name (set it manually: gh secret set $name)")
-  warn "skipped GitHub secret $name: gh not ready; set it later"
+  if ! confirm "Send GitHub secret $name to $repo?"; then
+    SKIPPED+=("GitHub secret $name for $repo (not sent)")
+    return
+  fi
+  if command -v gh >/dev/null 2>&1 && printf '%s' "$value" | gh secret set "$name" --repo "$repo" >/dev/null 2>&1; then
+    WRITTEN_SECRET+=("$name")
+    printf '  %s✓ set%s GitHub secret %s\n' "$GREEN" "$RESET" "$name"
+    return
+  fi
+  SKIPPED+=("GitHub secret $name for $repo (set it manually with: gh secret set $name --repo $repo)")
+  warn "skipped GitHub secret $name for $repo: gh is unavailable or not authorized"
 }
 
-# set_var NAME VALUE sets a GitHub Actions repo variable (non-secret).
+# set_var HOST/OWNER/REPO NAME VALUE sets a GitHub Actions repo variable (non-secret).
 set_var() {
-  local name="$1" value="$2"
-  if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-    if gh variable set "$name" --body "$value" >/dev/null 2>&1; then
-      printf '  %s✓ set%s GitHub variable %s\n' "$GREEN" "$RESET" "$name"
-      return
-    fi
+  local repo="$1" name="$2" value="$3"
+  if [[ ! "$repo" =~ ^[[:alnum:].-]+/[[:alnum:]_.-]+/[[:alnum:]_.-]+$ ]]; then
+    SKIPPED+=("GitHub variable $name (provide an explicit HOST/OWNER/REPO target)")
+    warn "skipped GitHub variable $name: target must include HOST/OWNER/REPO"
+    return
+  fi
+  if ! confirm "Set GitHub variable $name in $repo?"; then
+    SKIPPED+=("GitHub variable $name for $repo (not set)")
+    return
+  fi
+  if command -v gh >/dev/null 2>&1 && gh variable set "$name" --body "$value" --repo "$repo" >/dev/null 2>&1; then
+    printf '  %s✓ set%s GitHub variable %s\n' "$GREEN" "$RESET" "$name"
+    return
   fi
   SKIPPED+=("GitHub variable $name")
   warn "skipped GitHub variable $name, gh not ready; set it later"
@@ -232,11 +270,13 @@ say "We'll grab your Stripe test keys and store them for local dev + CI."
 open_url "https://dashboard.stripe.com/test/apikeys"
 step "On the API keys page, copy the Publishable key (starts pk_test_)."
 ask STRIPE_PUBLISHABLE_KEY "Paste the publishable key:"
+step "Choose the exact GitHub repository that should receive the CI secret."
+ask STRIPE_GITHUB_REPO "GitHub target HOST/OWNER/REPO:"
 step "Click 'Reveal test key' on the Secret key row, then copy it."
 ask_secret STRIPE_SECRET_KEY "Paste the secret key:"
 write_env STRIPE_PUBLISHABLE_KEY "$STRIPE_PUBLISHABLE_KEY"
 write_env STRIPE_SECRET_KEY "$STRIPE_SECRET_KEY"
-set_secret STRIPE_SECRET_KEY "$STRIPE_SECRET_KEY"   # CI needs this one
+set_secret "$STRIPE_GITHUB_REPO" STRIPE_SECRET_KEY "$STRIPE_SECRET_KEY"   # CI needs this one
 # ──────────────────────────────────────────────────────────────────────────
 
 finish

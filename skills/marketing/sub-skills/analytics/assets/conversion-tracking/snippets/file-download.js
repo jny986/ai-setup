@@ -41,15 +41,6 @@
     return null;
   }
 
-  function fileNameOf(url) {
-    try {
-      var path = String(url || '').split('#')[0].split('?')[0];
-      return decodeURIComponent(path.substring(path.lastIndexOf('/') + 1));
-    } catch (e) {
-      return '';
-    }
-  }
-
   function handleClick(event) {
     try {
       if (event.button !== undefined && event.button !== 0) return;
@@ -77,13 +68,12 @@
       lastUrl = url;
       lastAt = now;
 
+      // Keep potentially private paths, signed query strings and link text out
+      // of shared analytics data. Add a public file ID only when the site has
+      // an explicit allowlist for the link.
       window.dataLayer.push({
         event: 'file_download',
-        file_name: fileNameOf(url),
-        file_extension: ext || '',
-        file_url: url,
-        link_text: (link.textContent || '').trim().slice(0, 100),
-        page_path: window.location.pathname
+        file_extension: ext || ''
       });
     } catch (e) {
       // Never throw back into the page's own click handling.

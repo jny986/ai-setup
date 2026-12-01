@@ -109,6 +109,8 @@ The field snippet posts `%id%`, `%type%`, `%appointmentType%` and `%price%` to t
 
 **PII note for `phone-click.js`.** It pushes the clicked number (`phone_number`) and the link text (`link_text`) to the dataLayer, and any tag can forward those. That is fine for a business's own published numbers. If a page shows visitor-specific numbers (an account page, a "your rep" number pulled from a CRM), remove those two fields from the push before installing.
 
+**Data-minimization note for `file-download.js`.** The default event reports only the event name and file extension. It omits the URL, filename, page path and link text so signed links or personalized download labels do not enter the shared dataLayer. Add a public file ID only through an explicit allowlist if per-file reporting is needed.
+
 ## Verifying a snippet works
 
 Open the browser console on the page carrying the form, submit a test entry, and run `window.dataLayer.filter(e => e.event === 'THE_EVENT_NAME')`, substituting the event this snippet pushes (listed above). Do not filter on `includes('submit')`: it silently misses every non-form moment, including bookings, phone clicks, downloads and thank-you pages. The tool's event should appear exactly once per submission. Two installs of the same snippet (pasted in the head AND imported into GTM, for example) share one guard, so they don't double fire. A double entry has a few possible causes, such as two detectors under different names, the tool sending the same success message twice, or a separate listener for the same form. If two detectors are listening, remove one.

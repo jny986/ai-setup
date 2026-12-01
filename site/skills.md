@@ -6,7 +6,7 @@ section: skills
 
 ## Install and ask
 
-Install with `npx skills add jny986/ai-setup`, then name a skill and describe your task. In clients that support slash commands, use `/skill-name <task>`. For a specific workflow, use `/code-review <branch or commit>`, or ask the router to choose. [Shared setup instructions](./index.md#install-the-skills) cover selection and updates.
+Install with `npx skills@1.9.1 add jny986/ai-setup@<reviewed-commit>`, replacing the placeholder with a reviewed full commit SHA, then name a skill and describe your task. In clients that support slash commands, use `/skill-name <task>`. For a specific workflow, use `/code-review <branch or commit>`, or ask the router to choose. [Shared setup instructions](./index.md#install-the-skills) cover selection and updates.
 
 `code-review` reviews development changes and repositories. It prefers the [Review agent](./agents.md#set-up-review) for each applicable axis and falls back to other reviewers or direct review. It reports findings without fixing code. `review` reviews a single PR, including prior feedback and selected publication.
 

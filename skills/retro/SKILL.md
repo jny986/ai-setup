@@ -18,7 +18,7 @@ The user has asked for a **retrospective**. You are suggesting improvements to t
 
 1. Read the [writing agents guide](../writing/sub-skills/agents.md) for the writing style guide.
 
-2. Read the primary sources for the session the user specifies. This may mean searching through session logs on this machine. If the user doesn't specify a session, default to the current one.
+2. Read only the primary sources for the session the user specifies. If they do not specify one, use the current session only; do not search or read other session logs. Minimize what you inspect and quote, and redact secrets, personal data, and private paths from any findings you present or save.
 
 3. Look for candidates for improvement in these categories.
 
