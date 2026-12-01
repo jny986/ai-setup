@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Install and update ai-setup agents and configuration templates."""
 
+import hashlib
 import json
 import os
 import shutil
@@ -8,13 +9,14 @@ import stat
 import subprocess
 import sys
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Annotated
 
 import typer
 
 app = typer.Typer(help="Install and update ai-setup components.", no_args_is_help=True)
 PACKAGE = "ai-setup-cli"
+CLIENTS = ("claude", "codex", "agents")
 REPO = Path(__file__).resolve().parent
 DATA_ROOT = REPO if (REPO / "agents").is_dir() else Path(sys.prefix) / "share" / "ai-setup"
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "ai-setup" / "config.json"
@@ -72,20 +74,26 @@ def load_config():
         if not isinstance(data, dict):
             raise ValueError(f"Invalid config: {CONFIG}")
         clients = data.get("clients", {})
-        if not isinstance(clients, dict) or set(clients) - {"claude", "codex"}:
+        if not isinstance(clients, dict) or set(clients) - set(CLIENTS):
             raise ValueError(f"Invalid clients in config: {CONFIG}")
         for name, locations in clients.items():
             items = as_list(locations)
             if not isinstance(items, list) or not items or any(not isinstance(item, str) or not item.strip() for item in items):
                 raise ValueError(f"Invalid {name} location in config: {CONFIG}")
+        agents = data.get("agents")
+        if agents is not None and (not isinstance(agents, list) or not all(isinstance(a, str) for a in agents)):
+            raise ValueError(f"Invalid agents option in config: {CONFIG}")
         settings = data.get("settings", False)
         if not isinstance(settings, bool):
             raise ValueError(f"Invalid settings option in config: {CONFIG}")
-        defaults = {name: [str(Path.home() / f".{name}")] for name in ("claude", "codex")}
-        defaults.update({name: as_list(locations) for name, locations in clients.items()})
-        return {"clients": defaults, "settings": settings}
-    home = Path.home()
-    return {"clients": {name: [str(home / f".{name}")] for name in ("claude", "codex")}, "settings": False}
+        if "clients" not in data:
+            clients = default_clients()
+        return {"clients": {name: as_list(locations) for name, locations in clients.items()}, "settings": settings, "agents": agents}
+    return {"clients": default_clients(), "settings": False, "agents": None}
+
+
+def default_clients():
+    return {name: [str(Path.home() / f".{name}")] for name in ("claude", "codex")}
 
 
 def save_config(config):
@@ -176,6 +184,110 @@ def install_file(source, destination, root):
     return True
 
 
+MANIFEST = ".ai-setup-manifest.json"
+
+
+def file_hash(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def load_manifest(base):
+    """Return {"agents": {relative path: sha256}, "templates": [relative path]} for a client dir."""
+    path = base / MANIFEST
+    if not path.exists():
+        return {"agents": {}, "templates": []}
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"Cannot read install manifest: {path}")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    agents = data.get("agents") if isinstance(data, dict) else None
+    templates = data.get("templates", []) if isinstance(data, dict) else None
+    if (
+        not isinstance(agents, dict)
+        or not all(isinstance(k, str) and isinstance(v, str) for k, v in agents.items())
+        or not isinstance(templates, list)
+        or not all(isinstance(t, str) for t in templates)
+    ):
+        raise ValueError(f"Invalid install manifest: {path}")
+    return {"agents": agents, "templates": templates}
+
+
+def save_manifest(base, manifest):
+    path = base / MANIFEST
+    validate_destination(base, path)
+    base.mkdir(parents=True, exist_ok=True)
+    data = {"agents": dict(sorted(manifest["agents"].items())), "templates": sorted(set(manifest["templates"]))}
+    write_private_file(path, json.dumps(data, indent=2) + "\n")
+
+
+TEMPLATE_START, TEMPLATE_END = "<!-- BEGIN ai-setup template -->", "<!-- END ai-setup template -->"
+
+
+def remove_template(base, relative):
+    """Remove the managed section of a dropped template; user content outside it stays."""
+    if not is_managed_path(relative):
+        typer.echo(f"Ignoring invalid manifest entry: {relative}", err=True)
+        return True
+    target = base / relative
+    try:
+        validate_destination(base, target)
+    except ValueError as error:
+        typer.echo(f"Skipping unsafe removal: {error}", err=True)
+        return False
+    if not target.exists():
+        return True
+    text = target.read_text(encoding="utf-8")
+    if TEMPLATE_START not in text or TEMPLATE_END not in text or text.index(TEMPLATE_START) > text.index(TEMPLATE_END):
+        typer.echo(f"No managed section to remove: {target}")
+        return True
+    before, remainder = text.split(TEMPLATE_START, 1)
+    _, after = remainder.split(TEMPLATE_END, 1)
+    result = before.rstrip("\n") + ("\n" if before.strip() and after.strip() else "") + after.lstrip("\n")
+    if before.strip() and not after.strip():
+        result = before.rstrip("\n") + "\n"
+    if not result.strip():
+        target.unlink()
+        typer.echo(f"Removed: {target}")
+        return True
+    work = target.with_name(f".{target.name}.rm.tmp")
+    try:
+        work.write_text(result, encoding="utf-8")
+        return install_file(work, target, base)
+    finally:
+        work.unlink(missing_ok=True)
+
+
+def is_managed_path(relative, prefix=None):
+    """True for a plain relative path (no absolute root or '..'), optionally under a directory prefix."""
+    path = PurePosixPath(relative)
+    if path.is_absolute() or ".." in path.parts or len(path.parts) < 1:
+        return False
+    return prefix is None or (len(path.parts) > 1 and path.parts[0] == prefix)
+
+
+def prune_agents(base, tracked, wanted):
+    """Remove tracked agent files no longer wanted; keep ones edited since install."""
+    for relative in sorted(set(tracked) - set(wanted)):
+        if not is_managed_path(relative, "agents"):
+            typer.echo(f"Ignoring invalid manifest entry: {relative}", err=True)
+            del tracked[relative]
+            continue
+        target = base / relative
+        try:
+            validate_destination(base, target)
+        except ValueError as error:
+            typer.echo(f"Skipping unsafe removal: {error}", err=True)
+            continue
+        if not target.exists():
+            typer.echo(f"Already removed: {target}")
+        elif file_hash(target) != tracked[relative]:
+            typer.echo(f"Kept modified file no longer in repo: {target}", err=True)
+            continue
+        else:
+            target.unlink()
+            typer.echo(f"Removed: {target}")
+        del tracked[relative]
+
+
 def update_template(source, destination, root):
     try:
         validate_destination(root, destination)
@@ -227,7 +339,7 @@ def update_template(source, destination, root):
         state_data = json.dumps(owned, indent=2, ensure_ascii=False) + "\n"
         install_file_data = json.dumps(result, indent=2, ensure_ascii=False) + "\n"
     else:
-        start, end = "<!-- BEGIN ai-setup template -->", "<!-- END ai-setup template -->"
+        start, end = TEMPLATE_START, TEMPLATE_END
         section = start + "\n" + template.rstrip("\n") + "\n" + end
         if existing.count(start) != existing.count(end) or existing.count(start) > 1 or (start in existing and existing.index(start) > existing.index(end)):
             raise ValueError(f"Invalid template markers in {destination}")
@@ -265,8 +377,12 @@ def install_or_update(
     claude_dir: Annotated[list[Path] | None, typer.Option(help="Claude configuration directory; repeat for multiple.")]=None,
     codex_dir: Annotated[list[Path] | None, typer.Option(help="Codex configuration directory; repeat for multiple.")]=None,
     settings_template: Annotated[bool, typer.Option(help="Also merge Claude settings.json template.")]=False,
+    agent: Annotated[list[str] | None, typer.Option(help="Agent to install; repeat as needed. Saved for later updates. Default: all.")]=None,
 ):
     config = load_config()
+    if not CONFIG.exists() and not (client or claude_dir or codex_dir) and is_interactive():
+        typer.echo("No saved configuration; choosing defaults first.")
+        configure_interactively(config)
     clients = config.get("clients", {})
     override_clients(clients, claude_dir, codex_dir)
     clients = normalise_clients(clients)
@@ -274,13 +390,21 @@ def install_or_update(
         selected = client
     else:
         selected = [name for name, locations in clients.items() if any(Path(location).is_dir() for location in locations)]
-    if not selected:
-        raise typer.BadParameter("No clients selected. Use --client claude/codex and optional --claude-dir/--codex-dir.")
-    if invalid := set(selected) - {"claude", "codex"}:
+    if invalid := set(selected) - set(CLIENTS):
         raise typer.BadParameter(f"Unknown client(s): {', '.join(sorted(invalid))}")
+    for name in selected:
+        clients.setdefault(name, [str(Path.home() / f".{name}")])
+    if not selected:
+        raise typer.BadParameter("No clients selected. Run `ai-setup config` or use --client claude/codex/agents.")
     components = set(component or ("agents", "templates"))
     if invalid := components - {"agents", "templates"}:
         raise typer.BadParameter(f"Unknown component(s): {', '.join(sorted(invalid))}")
+    available = available_agents()
+    if agent:
+        if invalid := set(agent) - set(available):
+            raise typer.BadParameter(f"Unknown agent(s): {', '.join(sorted(invalid))}. Available: {', '.join(available)}")
+        config["agents"] = sorted(set(agent))
+    chosen = set(config.get("agents") or available)
     config["clients"] = clients
     save_config(config)
     failures = []
@@ -291,23 +415,44 @@ def install_or_update(
         if client or Path(location).is_dir()
     ]
     for selected_client, base in targets:
+        manifest = load_manifest(base)
         if "agents" in components:
-            for agent in (DATA_ROOT / "agents").iterdir():
-                source = agent / "agent.md" if selected_client == "claude" else agent / f"{agent.name}.toml"
+            tracked = manifest["agents"]
+            wanted = {}
+            for name in sorted(chosen & set(available)):
+                agent_dir = DATA_ROOT / "agents" / name
+                source = agent_dir / f"{name}.toml" if selected_client == "codex" else agent_dir / "agent.md"
                 if source.is_file():
-                    target = base / "agents" / (f"{agent.name}.md" if selected_client == "claude" else f"{agent.name}.toml")
-                    if not install_file(source, target, base):
+                    target = base / "agents" / (f"{name}.toml" if selected_client == "codex" else f"{name}.md")
+                    relative = target.relative_to(base).as_posix()
+                    wanted[relative] = source
+                    if install_file(source, target, base):
+                        tracked[relative] = file_hash(target)
+                    else:
                         failures.append(str(target))
+            prune_agents(base, tracked, wanted)
         if "templates" in components:
             files = ["AGENTS.md", "CLAUDE.md"] if selected_client == "claude" else ["AGENTS.md"]
+            template_dir = DATA_ROOT / "templates" / ("claude" if selected_client == "claude" else "codex")
             for name in files:
-                source = DATA_ROOT / "templates" / selected_client / name
+                source = template_dir / name
                 if source.exists():
-                    if not update_template(source, base / name, base):
+                    if update_template(source, base / name, base):
+                        if name not in manifest["templates"]:
+                            manifest["templates"].append(name)
+                    else:
                         failures.append(str(base / name))
+            present = {n for n in files if (template_dir / n).exists()}
+            for name in [t for t in manifest["templates"] if t not in present]:
+                if remove_template(base, name):
+                    manifest["templates"].remove(name)
+                else:
+                    failures.append(str(base / name))
             if selected_client == "claude" and (settings_template or config.get("settings")):
                 if not update_template(DATA_ROOT / "templates/claude/settings.json", base / "settings.json", base):
                     failures.append(str(base / "settings.json"))
+        if base.is_dir():
+            save_manifest(base, manifest)
     if failures:
         raise typer.BadParameter(f"Could not safely install: {', '.join(failures)}")
     typer.echo("Done.")
@@ -320,9 +465,10 @@ def install(
     claude_dir: Annotated[list[Path] | None, typer.Option(help="Claude configuration directory; repeat for multiple.")]=None,
     codex_dir: Annotated[list[Path] | None, typer.Option(help="Codex configuration directory; repeat for multiple.")]=None,
     settings_template: Annotated[bool, typer.Option(help="Also merge Claude settings.json template.")]=False,
+    agent: Annotated[list[str] | None, typer.Option(help="Agent to install; repeat as needed. Saved for later updates. Default: all.")]=None,
 ):
     """Install selected agents and templates."""
-    install_or_update(client, component, claude_dir, codex_dir, settings_template)
+    install_or_update(client, component, claude_dir, codex_dir, settings_template, agent)
 
 
 @app.command()
@@ -332,9 +478,47 @@ def update(
     claude_dir: Annotated[list[Path] | None, typer.Option(help="Claude configuration directory; repeat for multiple.")]=None,
     codex_dir: Annotated[list[Path] | None, typer.Option(help="Codex configuration directory; repeat for multiple.")]=None,
     settings_template: Annotated[bool, typer.Option(help="Also merge Claude settings.json template.")]=False,
+    agent: Annotated[list[str] | None, typer.Option(help="Agent to install; repeat as needed. Saved for later updates. Default: all.")]=None,
 ):
     """Update installed agents and templates."""
-    install_or_update(client, component, claude_dir, codex_dir, settings_template)
+    install_or_update(client, component, claude_dir, codex_dir, settings_template, agent)
+
+
+def is_interactive():
+    return sys.stdin.isatty()
+
+
+def available_agents():
+    return sorted(a.name for a in (DATA_ROOT / "agents").iterdir() if a.is_dir())
+
+
+def configure_interactively(data):
+    """Prompt for default clients, their directories, agents and the settings template."""
+    saved = data.get("clients", {})
+    labels = {"claude": "Claude (~/.claude)", "codex": "Codex (~/.codex)", "agents": "Generic agents dir (~/.agents)"}
+    clients = {}
+    for name in CLIENTS:
+        default_dirs = as_list(saved.get(name)) if saved.get(name) else [str(Path.home() / f".{name}")]
+        enabled = typer.confirm(f"Install to {labels[name]}?", default=name in saved)
+        if enabled:
+            answer = typer.prompt(f"  {name} directories (comma-separated)", default=",".join(default_dirs))
+            locations = [part.strip() for part in answer.split(",") if part.strip()]
+            if not locations:
+                raise typer.BadParameter(f"At least one {name} directory is required")
+            clients[name] = list(dict.fromkeys(resolve_client_dir(name, location) for location in locations))
+    names = available_agents()
+    current = data.get("agents")
+    typer.echo(f"Agents: {', '.join(names)}")
+    answer = typer.prompt("Agents to install (comma-separated, or 'all')", default=",".join(current) if current else "all")
+    if answer.strip().lower() == "all":
+        data["agents"] = None
+    else:
+        chosen = sorted({a.strip() for a in answer.split(",") if a.strip()})
+        if invalid := set(chosen) - set(names):
+            raise typer.BadParameter(f"Unknown agent(s): {', '.join(sorted(invalid))}")
+        data["agents"] = chosen
+    data["settings"] = typer.confirm("Merge Claude settings.json template on update?", default=data.get("settings", False)) if "claude" in clients else False
+    data["clients"] = clients
 
 
 @app.command()
@@ -343,14 +527,33 @@ def config(
     codex_dir: Annotated[list[Path] | None, typer.Option(help="Codex configuration directory; repeat for multiple.")]=None,
     settings: Annotated[bool, typer.Option("--settings", help="Enable Claude settings template updates.")]=False,
     no_settings: Annotated[bool, typer.Option("--no-settings", help="Disable Claude settings template updates.")]=False,
+    agent: Annotated[list[str] | None, typer.Option(help="Save the agents to install; repeat as needed.")]=None,
+    all_agents: Annotated[bool, typer.Option("--all-agents", help="Install every agent (clear saved selection).")]=False,
+    interactive: Annotated[bool | None, typer.Option("--interactive/--no-interactive", help="Prompt for defaults. Default: when no options are given in a terminal.")]=None,
 ):
-    """Save and show install locations."""
+    """Interactively (or via options) save default clients, directories and agents."""
     data = load_config()
+    given = any((claude_dir, codex_dir, settings, no_settings, agent, all_agents))
+    if interactive is None:
+        interactive = not given and is_interactive()
+    if interactive:
+        if given:
+            raise typer.BadParameter("--interactive cannot be combined with other options")
+        configure_interactively(data)
+        save_config(data)
+        typer.echo(json.dumps(data, indent=2))
+        return
     data.setdefault("clients", {})
     override_clients(data["clients"], claude_dir, codex_dir)
     data["clients"] = normalise_clients(data["clients"])
     if settings and no_settings:
         raise typer.BadParameter("--settings and --no-settings cannot be used together")
+    if agent and all_agents:
+        raise typer.BadParameter("--agent and --all-agents cannot be used together")
+    if agent:
+        data["agents"] = sorted(set(agent))
+    if all_agents:
+        data["agents"] = None
     if settings:
         data["settings"] = True
     if no_settings:
