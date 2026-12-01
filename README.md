@@ -50,8 +50,20 @@ settings-merge behavior. Claude's settings template is only applied when
 `--settings-template` is supplied or enabled in saved configuration. `self-update`
 uses `uv tool upgrade` and requires uv.
 
-The CLI detects `~/.agents`, `~/.claude` and `~/.codex`, offers each
-existing client, and lets you choose agents, configuration templates, or both.
+Run `ai-setup config` in a terminal for an interactive setup: choose which of Claude
+(`~/.claude`), Codex (`~/.codex`) and the generic `~/.agents` directory are defaults, set
+each directory, pick agents and toggle the Claude settings template. `~/.agents` receives
+the agent definitions as `.md` files plus the shared `AGENTS.md` template. Pass options
+instead (`--claude-dir` etc.) to skip the prompts.
+
+Install a subset of agents with `--agent` (repeatable, e.g. `ai-setup install --agent review`).
+The selection is saved and reused by `update`; clear it with `ai-setup config --all-agents`.
+Installed agent files are tracked in `.ai-setup-manifest.json` in each client directory.
+On `update`, tracked agents that were removed from the repo, or deselected, are deleted.
+A tracked file edited since install is kept, with a warning.
+
+The CLI installs to the clients saved by `ai-setup config` whose directories exist;
+use `--component` to choose agents, templates, or both.
 It asks before replacing changed agent definitions. Template updates preserve
 existing instructions outside a managed section and save numbered backups.
 Settings merge recursively: template values replace matching values, while
