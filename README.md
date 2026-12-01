@@ -26,21 +26,7 @@ SHA in place of `REVIEWED_FULL_COMMIT_SHA`; `skills update` keeps the pinned
 source revision.
 
 To install the included agent definitions and personal configuration templates,
-download and run the installer (requires Bash, curl and Git; config templates
-also require Python 3):
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/jny986/ai-setup/main/install.sh | bash
-```
-
-The downloaded script fetches the agents and templates from GitHub. From a
-repository checkout, run the local copy instead:
-
-```sh
-./install.sh
-```
-
-For a globally available CLI, install it with [uv](https://docs.astral.sh/uv/):
+install the global CLI with [uv](https://docs.astral.sh/uv/):
 
 ```sh
 uv tool install --from git+https://github.com/jny986/ai-setup.git ai-setup-cli
@@ -59,18 +45,18 @@ The CLI saves client locations and the Claude settings-template choice in
 it does not fetch a new copy. Run `self-update` first to refresh the CLI and its
 bundled components from Git, then run `update`. Use `--client` and `--component`
 to select targets.
-Agent files and templates keep the installer's backup, managed-section and
+Agent files and templates keep the CLI's backup, managed-section and
 settings-merge behavior. Claude's settings template is only applied when
 `--settings-template` is supplied or enabled in saved configuration. `self-update`
 uses `uv tool upgrade` and requires uv.
 
-The installer detects `~/.agents`, `~/.claude` and `~/.codex`, offers each
+The CLI detects `~/.agents`, `~/.claude` and `~/.codex`, offers each
 existing client, and lets you choose agents, configuration templates, or both.
 It asks before replacing changed agent definitions. Template updates preserve
 existing instructions outside a managed section and save numbered backups.
 Settings merge recursively: template values replace matching values, while
 lists retain unrelated entries and add template entries. A local template
-history tracks entries added by the installer for later updates. On the first
+history tracks entries added by the CLI for later updates. On the first
 merge, existing entries are retained because their origin is unknown. Claude's
 settings template is optional and includes machine-specific paths and hooks.
 Review its paths, hooks, permissions and plugins before enabling it with
