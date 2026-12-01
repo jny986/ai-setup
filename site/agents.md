@@ -4,9 +4,7 @@ description: The agent definitions shipped with this setup, grouped by logical a
 section: agents
 ---
 
-From a repository checkout, run `./install.sh` to choose installed clients and
-install or update their agent definitions. For repeatable updates, install the
-global CLI with:
+To install or update agent definitions, install the global CLI with:
 
 ```sh
 uv tool install --from git+https://github.com/jny986/ai-setup.git ai-setup-cli

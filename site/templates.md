@@ -4,9 +4,7 @@ description: Complete starter files for project instructions and Claude settings
 section: templates
 ---
 
-From a repository checkout, `./install.sh` can copy the instruction templates
-to existing Claude and Codex home directories. For repeatable installs and
-updates, install the global CLI (uv and Python 3.14 or later are required):
+To install or update the templates, install the global CLI (uv and Python 3.14 or later are required):
 
 ```sh
 uv tool install --from git+https://github.com/jny986/ai-setup.git ai-setup-cli
@@ -19,7 +17,7 @@ Run `ai-setup self-update` first to fetch newer templates from Git. It updates a
 managed section in instruction files, preserves other content and saves
 backups. Claude settings are a separate opt-in: object keys merge recursively,
 template values win on conflicts and lists retain unrelated entries while
-updating entries previously added by the installer. The installer stores a
+updating entries previously added by the CLI. The CLI stores a
 local history for future list updates; on the first merge, existing entries
 are retained because their origin is unknown. Claude's settings template
 contains machine-specific paths and hooks; inspect it before enabling updates.
