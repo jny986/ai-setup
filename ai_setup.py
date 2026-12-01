@@ -316,6 +316,13 @@ def available_skills():
     return sorted(d.name for d in root.iterdir() if d.is_dir() and (d / "SKILL.md").is_file())
 
 
+def match_source_executable(source, target):
+    """Give `target` execute bits where it is readable if `source` is executable; keep its other bits."""
+    if source.stat().st_mode & 0o111:
+        mode = stat.S_IMODE(target.stat().st_mode)
+        target.chmod(mode | ((mode & 0o444) >> 2))
+
+
 def install_skills(base, names, tracked, wanted):
     """Copy whole skill directories into base/skills; return paths that could not be installed safely.
 
@@ -342,15 +349,14 @@ def install_skills(base, names, tracked, wanted):
                 continue
             if target.is_file() and target.read_bytes() == source.read_bytes():
                 tracked[relative] = file_hash(target)
+                match_source_executable(source, target)
                 unchanged += 1
                 continue
             owned = relative in tracked and target.is_file() and file_hash(target) == tracked[relative]
             if install_file(source, target, base, backup=not owned, quiet=True):
                 tracked[relative] = file_hash(target)
                 installed += 1
-                if source.stat().st_mode & 0o111:
-                    mode = stat.S_IMODE(target.stat().st_mode)
-                    target.chmod(mode | ((mode & 0o444) >> 2))
+                match_source_executable(source, target)
             else:
                 failures.append(str(target))
         typer.echo(f"Skill {name}: {installed} installed, {unchanged} unchanged")
@@ -509,6 +515,8 @@ def install_or_update(
             prune_tracked(base, tracked, wanted, "agents")
         if "skills" in components and not skills_available and not (DATA_ROOT / "skills").is_dir():
             typer.echo(f"Bundled skills not found in {DATA_ROOT}; leaving installed skills unchanged.", err=True)
+        elif "skills" in components and chosen_skills and not chosen_skills & set(skills_available):
+            typer.echo(f"None of the saved skills exist ({', '.join(sorted(chosen_skills))}); leaving installed skills unchanged.", err=True)
         elif "skills" in components:
             wanted = {}
             failures += install_skills(base, sorted(chosen_skills & set(skills_available)), manifest["skills"], wanted)

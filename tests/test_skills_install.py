@@ -175,6 +175,24 @@ def test_exec_bit_follows_source_mode_and_keeps_existing_mode(repo, tmp_path):
     assert stat.S_IMODE(script.stat().st_mode) == 0o700
 
 
+def test_up_to_date_script_gets_exec_bit(repo, tmp_path):
+    base = tmp_path / "claude"
+    invoke("install", *args_for(base))
+    script = base / "skills/alpha/scripts/run.sh"
+    script.chmod(0o644)
+    invoke("update", *args_for(base))
+    assert os.access(script, os.X_OK)
+
+
+def test_stale_saved_skills_do_not_prune_everything(repo, tmp_path):
+    base = tmp_path / "claude"
+    invoke("install", *args_for(base))
+    ai_setup.CONFIG.write_text(json.dumps({**json.loads(ai_setup.CONFIG.read_text()), "skills": ["renamed"]}))
+    result = invoke("update", *args_for(base))
+    assert "None of the saved skills exist" in result.output
+    assert (base / "skills/alpha/SKILL.md").is_file() and (base / "skills/beta/SKILL.md").is_file()
+
+
 def test_missing_bundled_skills_leaves_installed_skills(repo, tmp_path):
     base = tmp_path / "claude"
     invoke("install", *args_for(base))
