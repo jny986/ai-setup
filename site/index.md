@@ -60,6 +60,9 @@ The CLI remembers client locations in `~/.config/ai-setup/config.json` (or
 ai-setup config --claude-dir ~/.claude --codex-dir ~/.codex
 ```
 
+Repeat `--claude-dir` or `--codex-dir` to install to several directories per
+client. Passing a flag replaces that client's saved list.
+
 `ai-setup update` applies the components bundled with the installed CLI. To
 refresh those components from Git, update the CLI first:
 

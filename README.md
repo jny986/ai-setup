@@ -46,6 +46,7 @@ For a globally available CLI, install it with [uv](https://docs.astral.sh/uv/):
 uv tool install --from git+https://github.com/jny986/ai-setup.git ai-setup-cli
 ai-setup install --client claude --client codex
 ai-setup config --claude-dir ~/.claude --codex-dir ~/.codex
+ai-setup config --claude-dir ~/.claude --claude-dir ~/.claude-work  # repeat for multiple
 ai-setup self-update
 ai-setup update
 ```

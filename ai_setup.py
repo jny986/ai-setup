@@ -27,6 +27,26 @@ def resolve_client_dir(name, location):
     return str(path.absolute())
 
 
+def as_list(locations):
+    """Accept a legacy single-path string or a list of paths."""
+    return [locations] if isinstance(locations, str) else locations
+
+
+def normalise_clients(clients):
+    """Return {client: [absolute dirs]}; accepts a single path or a list per client."""
+    result = {}
+    for name, locations in clients.items():
+        result[name] = list(dict.fromkeys(resolve_client_dir(name, location) for location in as_list(locations)))
+    return result
+
+
+def override_clients(clients, claude_dir, codex_dir):
+    """Replace a client's saved directories with those given on the command line."""
+    for name, directories in (("claude", claude_dir), ("codex", codex_dir)):
+        if directories:
+            clients[name] = [str(directory.expanduser().absolute()) for directory in directories]
+
+
 def validate_destination(root, destination):
     """Reject destinations outside the configured client root or through symlinked parents."""
     root = Path(root).expanduser().absolute()
@@ -54,17 +74,18 @@ def load_config():
         clients = data.get("clients", {})
         if not isinstance(clients, dict) or set(clients) - {"claude", "codex"}:
             raise ValueError(f"Invalid clients in config: {CONFIG}")
-        for name, location in clients.items():
-            if not isinstance(location, str) or not location.strip():
+        for name, locations in clients.items():
+            items = as_list(locations)
+            if not isinstance(items, list) or not items or any(not isinstance(item, str) or not item.strip() for item in items):
                 raise ValueError(f"Invalid {name} location in config: {CONFIG}")
         settings = data.get("settings", False)
         if not isinstance(settings, bool):
             raise ValueError(f"Invalid settings option in config: {CONFIG}")
-        defaults = {name: str(Path.home() / f".{name}") for name in ("claude", "codex")}
-        defaults.update(clients)
+        defaults = {name: [str(Path.home() / f".{name}")] for name in ("claude", "codex")}
+        defaults.update({name: as_list(locations) for name, locations in clients.items()})
         return {"clients": defaults, "settings": settings}
     home = Path.home()
-    return {"clients": {name: str(home / f".{name}") for name in ("claude", "codex")}, "settings": False}
+    return {"clients": {name: [str(home / f".{name}")] for name in ("claude", "codex")}, "settings": False}
 
 
 def save_config(config):
@@ -241,18 +262,18 @@ def update_template(source, destination, root):
 def install_or_update(
     client: Annotated[list[str] | None, typer.Option(help="Target client; repeat as needed.")]=None,
     component: Annotated[list[str] | None, typer.Option(help="Component to install; repeat as needed.")]=None,
-    claude_dir: Annotated[Path | None, typer.Option(help="Claude configuration directory.")]=None,
-    codex_dir: Annotated[Path | None, typer.Option(help="Codex configuration directory.")]=None,
+    claude_dir: Annotated[list[Path] | None, typer.Option(help="Claude configuration directory; repeat for multiple.")]=None,
+    codex_dir: Annotated[list[Path] | None, typer.Option(help="Codex configuration directory; repeat for multiple.")]=None,
     settings_template: Annotated[bool, typer.Option(help="Also merge Claude settings.json template.")]=False,
 ):
     config = load_config()
     clients = config.get("clients", {})
-    if claude_dir:
-        clients["claude"] = str(claude_dir.expanduser().absolute())
-    if codex_dir:
-        clients["codex"] = str(codex_dir.expanduser().absolute())
-    clients = {name: resolve_client_dir(name, location) for name, location in clients.items()}
-    selected = client or [name for name, location in clients.items() if Path(location).expanduser().is_dir()]
+    override_clients(clients, claude_dir, codex_dir)
+    clients = normalise_clients(clients)
+    if client:
+        selected = client
+    else:
+        selected = [name for name, locations in clients.items() if any(Path(location).is_dir() for location in locations)]
     if not selected:
         raise typer.BadParameter("No clients selected. Use --client claude/codex and optional --claude-dir/--codex-dir.")
     if invalid := set(selected) - {"claude", "codex"}:
@@ -263,8 +284,13 @@ def install_or_update(
     config["clients"] = clients
     save_config(config)
     failures = []
-    for selected_client in selected:
-        base = Path(clients[selected_client]).expanduser()
+    targets = [
+        (name, Path(location))
+        for name in selected
+        for location in clients[name]
+        if client or Path(location).is_dir()
+    ]
+    for selected_client, base in targets:
         if "agents" in components:
             for agent in (DATA_ROOT / "agents").iterdir():
                 source = agent / "agent.md" if selected_client == "claude" else agent / f"{agent.name}.toml"
@@ -291,8 +317,8 @@ def install_or_update(
 def install(
     client: Annotated[list[str] | None, typer.Option(help="Target client; repeat as needed.")]=None,
     component: Annotated[list[str] | None, typer.Option(help="Component to install; repeat as needed.")]=None,
-    claude_dir: Annotated[Path | None, typer.Option(help="Claude configuration directory.")]=None,
-    codex_dir: Annotated[Path | None, typer.Option(help="Codex configuration directory.")]=None,
+    claude_dir: Annotated[list[Path] | None, typer.Option(help="Claude configuration directory; repeat for multiple.")]=None,
+    codex_dir: Annotated[list[Path] | None, typer.Option(help="Codex configuration directory; repeat for multiple.")]=None,
     settings_template: Annotated[bool, typer.Option(help="Also merge Claude settings.json template.")]=False,
 ):
     """Install selected agents and templates."""
@@ -303,8 +329,8 @@ def install(
 def update(
     client: Annotated[list[str] | None, typer.Option(help="Target client; repeat as needed.")]=None,
     component: Annotated[list[str] | None, typer.Option(help="Component to update; repeat as needed.")]=None,
-    claude_dir: Annotated[Path | None, typer.Option(help="Claude configuration directory.")]=None,
-    codex_dir: Annotated[Path | None, typer.Option(help="Codex configuration directory.")]=None,
+    claude_dir: Annotated[list[Path] | None, typer.Option(help="Claude configuration directory; repeat for multiple.")]=None,
+    codex_dir: Annotated[list[Path] | None, typer.Option(help="Codex configuration directory; repeat for multiple.")]=None,
     settings_template: Annotated[bool, typer.Option(help="Also merge Claude settings.json template.")]=False,
 ):
     """Update installed agents and templates."""
@@ -313,19 +339,16 @@ def update(
 
 @app.command()
 def config(
-    claude_dir: Annotated[Path | None, typer.Option(help="Claude configuration directory.")]=None,
-    codex_dir: Annotated[Path | None, typer.Option(help="Codex configuration directory.")]=None,
+    claude_dir: Annotated[list[Path] | None, typer.Option(help="Claude configuration directory; repeat for multiple.")]=None,
+    codex_dir: Annotated[list[Path] | None, typer.Option(help="Codex configuration directory; repeat for multiple.")]=None,
     settings: Annotated[bool, typer.Option("--settings", help="Enable Claude settings template updates.")]=False,
     no_settings: Annotated[bool, typer.Option("--no-settings", help="Disable Claude settings template updates.")]=False,
 ):
     """Save and show install locations."""
     data = load_config()
     data.setdefault("clients", {})
-    if claude_dir:
-        data["clients"]["claude"] = str(claude_dir.expanduser().absolute())
-    if codex_dir:
-        data["clients"]["codex"] = str(codex_dir.expanduser().absolute())
-    data["clients"] = {name: resolve_client_dir(name, location) for name, location in data["clients"].items()}
+    override_clients(data["clients"], claude_dir, codex_dir)
+    data["clients"] = normalise_clients(data["clients"])
     if settings and no_settings:
         raise typer.BadParameter("--settings and --no-settings cannot be used together")
     if settings:
