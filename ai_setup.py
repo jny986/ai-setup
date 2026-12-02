@@ -332,7 +332,7 @@ def install_skills(base, names, tracked, wanted):
     failures = []
     for name in names:
         source_root = DATA_ROOT / "skills" / name
-        installed = unchanged = 0
+        installed = 0
         for source in sorted(source_root.rglob("*")):
             inner = source.relative_to(source_root)
             # Same filter as setup.py, so a checkout installs exactly what the wheel ships.
@@ -350,7 +350,6 @@ def install_skills(base, names, tracked, wanted):
             if target.is_file() and target.read_bytes() == source.read_bytes():
                 tracked[relative] = file_hash(target)
                 match_source_executable(source, target)
-                unchanged += 1
                 continue
             owned = relative in tracked and target.is_file() and file_hash(target) == tracked[relative]
             if install_file(source, target, base, backup=not owned, quiet=True):
@@ -359,7 +358,7 @@ def install_skills(base, names, tracked, wanted):
                 match_source_executable(source, target)
             else:
                 failures.append(str(target))
-        typer.echo(f"Skill {name}: {installed} installed, {unchanged} unchanged")
+        typer.echo(f"Skill {name}: {installed} changed")
     return failures
 
 
@@ -497,6 +496,7 @@ def install_or_update(
         if client or Path(location).is_dir()
     ]
     for selected_client, base in targets:
+        typer.echo(f"{selected_client}: {base}")
         manifest = load_manifest(base)
         if "agents" in components:
             tracked = manifest["agents"]

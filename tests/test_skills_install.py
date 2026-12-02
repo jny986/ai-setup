@@ -228,3 +228,15 @@ def test_setup_py_ships_every_visible_skill_file():
     assert expected and expected <= shipped
     assert "agents/review/agent.md" in shipped and "templates/claude/settings.json" in shipped
     assert not any("/." in f for f in shipped)
+
+
+def test_output_lists_provider_dir_and_change_counts(repo, tmp_path):
+    base = tmp_path / "claude"
+    first = invoke("install", *args_for(base)).output
+    assert f"claude: {base}" in first
+    assert "Skill alpha: 3 changed" in first
+    assert "unchanged" not in first
+    (repo / "skills/beta/SKILL.md").write_text("beta v2")
+    second = invoke("update", *args_for(base)).output
+    assert "Skill alpha: 0 changed" in second
+    assert "Skill beta: 1 changed" in second
