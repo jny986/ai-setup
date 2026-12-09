@@ -500,10 +500,6 @@ def install_or_update(
     if skill:
         for name in selected:
             skills_by_location.setdefault(name, {}).update({location: sorted(set(skill)) for location in clients[name]})
-    else:
-        for name in selected:
-            for location in clients[name]:
-                skills_by_location.setdefault(name, {}).setdefault(location, config.get("skills"))
     config["clients"] = clients
     save_config(config)
     failures = []
