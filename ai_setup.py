@@ -86,13 +86,24 @@ def load_config():
         skills = data.get("skills")
         if skills is not None and (not isinstance(skills, list) or not all(isinstance(s, str) for s in skills)):
             raise ValueError(f"Invalid skills option in config: {CONFIG}")
+        skills_by_location = data.get("skills_by_location", {})
+        if not isinstance(skills_by_location, dict) or set(skills_by_location) - set(CLIENTS):
+            raise ValueError(f"Invalid per-location skills in config: {CONFIG}")
+        for client, locations in skills_by_location.items():
+            if not isinstance(locations, dict):
+                raise ValueError(f"Invalid per-location skills in config: {CONFIG}")
+            for location, selected in locations.items():
+                if not isinstance(location, str) or not Path(location).is_absolute():
+                    raise ValueError(f"Invalid per-location skills path in config: {CONFIG}")
+                if selected is not None and (not isinstance(selected, list) or not all(isinstance(s, str) for s in selected)):
+                    raise ValueError(f"Invalid per-location skills selection in config: {CONFIG}")
         settings = data.get("settings", False)
         if not isinstance(settings, bool):
             raise ValueError(f"Invalid settings option in config: {CONFIG}")
         if "clients" not in data:
             clients = default_clients()
-        return {"clients": {name: as_list(locations) for name, locations in clients.items()}, "settings": settings, "agents": agents, "skills": skills}
-    return {"clients": default_clients(), "settings": False, "agents": None, "skills": None}
+        return {"clients": {name: as_list(locations) for name, locations in clients.items()}, "settings": settings, "agents": agents, "skills": skills, "skills_by_location": skills_by_location}
+    return {"clients": default_clients(), "settings": False, "agents": None, "skills": None, "skills_by_location": {}}
 
 
 def default_clients():
@@ -485,7 +496,14 @@ def install_or_update(
         if invalid := set(skill) - set(skills_available):
             raise typer.BadParameter(f"Unknown skill(s): {', '.join(sorted(invalid))}. Available: {', '.join(skills_available)}")
         config["skills"] = sorted(set(skill))
-    chosen_skills = set(config.get("skills") or skills_available)
+    skills_by_location = config.setdefault("skills_by_location", {})
+    if skill:
+        for name in selected:
+            skills_by_location.setdefault(name, {}).update({location: sorted(set(skill)) for location in clients[name]})
+    else:
+        for name in selected:
+            for location in clients[name]:
+                skills_by_location.setdefault(name, {}).setdefault(location, config.get("skills"))
     config["clients"] = clients
     save_config(config)
     failures = []
@@ -498,6 +516,8 @@ def install_or_update(
     for selected_client, base in targets:
         typer.echo(f"{selected_client}: {base}")
         manifest = load_manifest(base)
+        saved_skills = skills_by_location.get(selected_client, {}).get(str(base), config.get("skills"))
+        chosen_location_skills = set(saved_skills if saved_skills is not None else skills_available)
         if "agents" in components:
             tracked = manifest["agents"]
             wanted = {}
@@ -515,11 +535,11 @@ def install_or_update(
             prune_tracked(base, tracked, wanted, "agents")
         if "skills" in components and not skills_available and not (DATA_ROOT / "skills").is_dir():
             typer.echo(f"Bundled skills not found in {DATA_ROOT}; leaving installed skills unchanged.", err=True)
-        elif "skills" in components and chosen_skills and not chosen_skills & set(skills_available):
-            typer.echo(f"None of the saved skills exist ({', '.join(sorted(chosen_skills))}); leaving installed skills unchanged.", err=True)
+        elif "skills" in components and chosen_location_skills and not chosen_location_skills & set(skills_available):
+            typer.echo(f"None of the saved skills exist ({', '.join(sorted(chosen_location_skills))}); leaving installed skills unchanged.", err=True)
         elif "skills" in components:
             wanted = {}
-            failures += install_skills(base, sorted(chosen_skills & set(skills_available)), manifest["skills"], wanted)
+            failures += install_skills(base, sorted(chosen_location_skills & set(skills_available)), manifest["skills"], wanted)
             prune_tracked(base, manifest["skills"], wanted, "skills")
         if "templates" in components:
             files = ["AGENTS.md", "CLAUDE.md"] if selected_client == "claude" else ["AGENTS.md"]
@@ -584,14 +604,139 @@ def available_agents():
     return sorted(a.name for a in (DATA_ROOT / "agents").iterdir() if a.is_dir())
 
 
+def select_options(title, options, selected):
+    """Show a checkbox menu in a terminal; preserve line prompts for non-TTY callers."""
+    options = list(options)
+    selected = set(selected) & set(options)
+    if not options:
+        return selected
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        typer.echo(f"{title}: {', '.join(options)}")
+        answer = typer.prompt(f"{title} (comma-separated, or 'all')", default=",".join(sorted(selected)) if selected else "all")
+        if answer.strip().lower() == "all":
+            return set(options)
+        chosen = {part.strip() for part in answer.split(",") if part.strip()}
+        if invalid := chosen - set(options):
+            raise typer.BadParameter(f"Unknown selection(s): {', '.join(sorted(invalid))}")
+        return chosen
+
+    cursor = 0
+    stream = sys.stdin
+    windows = os.name == "nt"
+    input_stream = None
+    previous = None
+    try:
+        if windows:
+            import msvcrt
+        else:
+            import termios
+            import tty
+
+            previous = termios.tcgetattr(stream.fileno())
+            tty.setcbreak(stream.fileno())
+            terminal_mode = termios.tcgetattr(stream.fileno())
+            terminal_mode[3] &= ~termios.ECHO
+            termios.tcsetattr(stream.fileno(), termios.TCSADRAIN, terminal_mode)
+            input_stream = open(stream.fileno(), "rb", buffering=0)
+
+        lines = 2 + len(options)
+        redraw = False
+        while True:
+            if redraw:
+                sys.stdout.write(f"\x1b[{lines}A\x1b[J")
+            output = [title, "Use ↑/↓ to move, Space to toggle, Enter to continue"]
+            output.extend(
+                f"{'❯' if index == cursor else ' '} [{'●' if option in selected else '○'}] {option}"
+                for index, option in enumerate(options)
+            )
+            sys.stdout.write("\n".join(output) + "\n")
+            sys.stdout.flush()
+
+            if windows:
+                key = msvcrt.getwch()
+                if key in ("\x00", "\xe0"):
+                    key = msvcrt.getwch()
+                    up, down = "H", "P"
+                else:
+                    up, down = "\x1b[A", "\x1b[B"
+                enter, space = "\r", " "
+            else:
+                key = input_stream.read(1)
+                up, down, enter, space = b"[A", b"[B", b"\r", b" "
+                if key == b"\x1b":
+                    key = input_stream.read(2)
+
+            if key == enter or key == b"\n":
+                typer.echo()
+                return selected
+            if key == space:
+                option = options[cursor]
+                if option in selected:
+                    selected.remove(option)
+                else:
+                    selected.add(option)
+            elif key == up:
+                cursor = (cursor - 1) % len(options)
+            elif key == down:
+                cursor = (cursor + 1) % len(options)
+            redraw = True
+    finally:
+        if input_stream is not None:
+            input_stream.close()
+        if previous is not None:
+            termios.tcsetattr(stream.fileno(), termios.TCSADRAIN, previous)
+
+
 def configure_interactively(data):
     """Prompt for default clients, their directories, agents and the settings template."""
     saved = data.get("clients", {})
     labels = {"claude": "Claude (~/.claude)", "codex": "Codex (~/.codex)", "agents": "Generic agents dir (~/.agents)"}
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        clients = {}
+        for name in CLIENTS:
+            default_dirs = as_list(saved.get(name)) if saved.get(name) else [str(Path.home() / f".{name}")]
+            if typer.confirm(f"Install to {labels[name]}?", default=name in saved):
+                answer = typer.prompt(f"  {name} directories (comma-separated)", default=",".join(default_dirs))
+                locations = [part.strip() for part in answer.split(",") if part.strip()]
+                if not locations:
+                    raise typer.BadParameter(f"At least one {name} directory is required")
+                clients[name] = list(dict.fromkeys(resolve_client_dir(name, location) for location in locations))
+        names = available_agents()
+        current = data.get("agents")
+        typer.echo(f"Agents: {', '.join(names)}")
+        answer = typer.prompt("Agents to install (comma-separated, or 'all')", default=",".join(current) if current else "all")
+        data["agents"] = None if answer.strip().lower() == "all" else sorted({a.strip() for a in answer.split(",") if a.strip()})
+        skill_names = available_skills()
+        if skill_names:
+            current = data.get("skills")
+            typer.echo(f"Skills: {', '.join(skill_names)}")
+            answer = typer.prompt("Skills to install (comma-separated, or 'all')", default=",".join(current) if current else "all")
+            if answer.strip().lower() == "all":
+                data["skills"] = None
+            else:
+                chosen = sorted({s.strip() for s in answer.split(",") if s.strip()})
+                if not chosen:
+                    raise typer.BadParameter("Name at least one skill, or answer 'all'")
+                if invalid := set(chosen) - set(skill_names):
+                    raise typer.BadParameter(f"Unknown skill(s): {', '.join(sorted(invalid))}")
+                data["skills"] = chosen
+        data["settings"] = typer.confirm("Merge Claude settings.json template on update?", default=data.get("settings", False)) if "claude" in clients else False
+        data["clients"] = clients
+        legacy_selection = data.get("skills")
+        data["skills_by_location"] = {
+            name: {location: legacy_selection for location in locations}
+            for name, locations in clients.items()
+        }
+        return
+
     clients = {}
+    selected_clients = select_options(
+        "Clients to configure", CLIENTS,
+        [name for name in CLIENTS if name in saved] or ["claude", "codex"],
+    )
     for name in CLIENTS:
         default_dirs = as_list(saved.get(name)) if saved.get(name) else [str(Path.home() / f".{name}")]
-        enabled = typer.confirm(f"Install to {labels[name]}?", default=name in saved)
+        enabled = name in selected_clients
         if enabled:
             answer = typer.prompt(f"  {name} directories (comma-separated)", default=",".join(default_dirs))
             locations = [part.strip() for part in answer.split(",") if part.strip()]
@@ -600,35 +745,38 @@ def configure_interactively(data):
             clients[name] = list(dict.fromkeys(resolve_client_dir(name, location) for location in locations))
     names = available_agents()
     current = data.get("agents")
-    typer.echo(f"Agents: {', '.join(names)}")
-    answer = typer.prompt("Agents to install (comma-separated, or 'all')", default=",".join(current) if current else "all")
-    if answer.strip().lower() == "all":
+    selected_agents = select_options("Agents to install", names, current if current is not None else names)
+    if selected_agents == set(names):
         data["agents"] = None
     else:
-        chosen = sorted({a.strip() for a in answer.split(",") if a.strip()})
-        if invalid := set(chosen) - set(names):
-            raise typer.BadParameter(f"Unknown agent(s): {', '.join(sorted(invalid))}")
-        data["agents"] = chosen
+        data["agents"] = sorted(selected_agents)
     skill_names = available_skills()
+    skills_by_location = {}
     if skill_names:
-        current = data.get("skills")
-        typer.echo(f"Skills: {', '.join(skill_names)}")
-        answer = typer.prompt("Skills to install (comma-separated, or 'all')", default=",".join(current) if current else "all")
-        if answer.strip().lower() == "all":
-            data["skills"] = None
-        else:
-            chosen = sorted({s.strip() for s in answer.split(",") if s.strip()})
-            if not chosen:
-                raise typer.BadParameter("Name at least one skill, or answer 'all'")
-            if invalid := set(chosen) - set(skill_names):
-                raise typer.BadParameter(f"Unknown skill(s): {', '.join(sorted(invalid))}")
-            data["skills"] = chosen
-    data["settings"] = typer.confirm("Merge Claude settings.json template on update?", default=data.get("settings", False)) if "claude" in clients else False
+        for name, locations in clients.items():
+            skills_by_location[name] = {}
+            for location in locations:
+                existing = data.get("skills_by_location", {}).get(name, {}).get(location)
+                if location in data.get("skills_by_location", {}).get(name, {}):
+                    initial = existing if existing is not None else skill_names
+                else:
+                    initial = data.get("skills") if data.get("skills") is not None else skill_names
+                selected_skills = select_options(f"Skills to install in {name}: {location}", skill_names, initial)
+                skills_by_location[name][location] = None if selected_skills == set(skill_names) else sorted(selected_skills)
+    data["skills_by_location"] = skills_by_location
+    if "claude" in clients:
+        settings_choice = select_options(
+            "Claude settings template", ["Merge settings.json on update"],
+            ["Merge settings.json on update"] if data.get("settings", False) else [],
+        )
+        data["settings"] = bool(settings_choice)
+    else:
+        data["settings"] = False
     data["clients"] = clients
 
 
-@app.command()
-def config(
+@app.command("init")
+def init(
     claude_dir: Annotated[list[Path] | None, typer.Option(help="Claude configuration directory; repeat for multiple.")]=None,
     codex_dir: Annotated[list[Path] | None, typer.Option(help="Codex configuration directory; repeat for multiple.")]=None,
     settings: Annotated[bool, typer.Option("--settings", help="Enable Claude settings template updates.")]=False,
@@ -639,7 +787,7 @@ def config(
     all_skills: Annotated[bool, typer.Option("--all-skills", help="Install every skill (clear saved selection).")]=False,
     interactive: Annotated[bool | None, typer.Option("--interactive/--no-interactive", help="Prompt for defaults. Default: when no options are given in a terminal.")]=None,
 ):
-    """Interactively (or via options) save default clients, directories, agents and skills."""
+    """Create the initial configuration, or set configuration values directly."""
     data = load_config()
     given = any((claude_dir, codex_dir, settings, no_settings, agent, all_agents, skill, all_skills))
     if interactive is None:
@@ -670,12 +818,104 @@ def config(
         data["skills"] = sorted(set(skill))
     if all_skills:
         data["skills"] = None
+    if skill or all_skills:
+        location_selection = sorted(set(skill)) if skill else None
+        data["skills_by_location"] = {
+            name: {location: location_selection for location in locations}
+            for name, locations in data["clients"].items()
+        }
     if settings:
         data["settings"] = True
     if no_settings:
         data["settings"] = False
     save_config(data)
     typer.echo(json.dumps(data, indent=2))
+
+
+def edit_config_interactively(data):
+    """Edit only the configuration sections selected by the user."""
+    typer.echo("Current configuration:")
+    typer.echo(json.dumps(data, indent=2))
+    sections = ["clients and locations", "agents", "skills by location", "Claude settings template"]
+    selected_sections = select_options("What would you like to change?", sections, [])
+    if not selected_sections:
+        typer.echo("No changes selected.")
+        return
+
+    if "clients and locations" in selected_sections:
+        saved_clients = data.get("clients", {})
+        selected_clients = select_options("Clients to keep configured", CLIENTS, saved_clients.keys())
+        clients = {}
+        for name in CLIENTS:
+            if name not in selected_clients:
+                continue
+            prior = as_list(saved_clients[name]) if saved_clients.get(name) else [str(Path.home() / f".{name}")]
+            answer = typer.prompt(f"{name} directories (comma-separated)", default=",".join(prior))
+            locations = [part.strip() for part in answer.split(",") if part.strip()]
+            if not locations:
+                raise typer.BadParameter(f"At least one {name} directory is required")
+            clients[name] = list(dict.fromkeys(resolve_client_dir(name, location) for location in locations))
+        data["clients"] = clients
+        saved_skills = data.get("skills_by_location", {})
+        data["skills_by_location"] = {
+            name: {location: selection for location, selection in saved_skills.get(name, {}).items() if location in clients.get(name, [])}
+            for name in clients
+        }
+
+    if "agents" in selected_sections:
+        names = available_agents()
+        current = data.get("agents")
+        selected_agents = select_options("Agents to install", names, current if current is not None else names)
+        data["agents"] = None if selected_agents == set(names) else sorted(selected_agents)
+
+    if "skills by location" in selected_sections:
+        names = available_skills()
+        if not names:
+            typer.echo("No bundled skills are available; leaving skill selections unchanged.")
+        else:
+            saved = data.get("skills_by_location", {})
+            selected_by_location = {}
+            legacy = data.get("skills") if data.get("skills") is not None else names
+            for client, locations in data.get("clients", {}).items():
+                selected_by_location[client] = {}
+                for location in locations:
+                    client_saved = saved.get(client, {})
+                    initial = client_saved.get(location, legacy)
+                    if initial is None:
+                        initial = names
+                    selection = select_options(f"Skills to install in {client}: {location}", names, initial)
+                    selected_by_location[client][location] = None if selection == set(names) else sorted(selection)
+            data["skills_by_location"] = selected_by_location
+
+    if "Claude settings template" in selected_sections:
+        option = "Merge settings.json on update"
+        chosen = select_options("Claude settings template", [option], [option] if data.get("settings", False) else [])
+        data["settings"] = bool(chosen)
+
+    save_config(data)
+    typer.echo(json.dumps(data, indent=2))
+
+
+@app.command()
+def config(
+    claude_dir: Annotated[list[Path] | None, typer.Option(help="Claude configuration directory; repeat for multiple.")]=None,
+    codex_dir: Annotated[list[Path] | None, typer.Option(help="Codex configuration directory; repeat for multiple.")]=None,
+    settings: Annotated[bool, typer.Option("--settings", help="Enable Claude settings template updates.")]=False,
+    no_settings: Annotated[bool, typer.Option("--no-settings", help="Disable Claude settings template updates.")]=False,
+    agent: Annotated[list[str] | None, typer.Option(help="Save the agents to install; repeat as needed.")]=None,
+    all_agents: Annotated[bool, typer.Option("--all-agents", help="Install every agent (clear saved selection).")]=False,
+    skill: Annotated[list[str] | None, typer.Option(help="Save the skills to install; repeat as needed.")]=None,
+    all_skills: Annotated[bool, typer.Option("--all-skills", help="Install every skill (clear saved selection).")]=False,
+    interactive: Annotated[bool | None, typer.Option("--interactive/--no-interactive", help="Run the full initialization wizard or skip prompts.")]=None,
+):
+    """Choose configuration sections to edit, or pass options for direct updates."""
+    given = any((claude_dir, codex_dir, settings, no_settings, agent, all_agents, skill, all_skills))
+    if given or interactive is not None:
+        return init(
+            claude_dir, codex_dir, settings, no_settings, agent, all_agents,
+            skill, all_skills, interactive=False if given else interactive,
+        )
+    edit_config_interactively(load_config())
 
 
 @app.command("self-update")
