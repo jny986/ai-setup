@@ -36,22 +36,26 @@ uses `uv tool upgrade` and requires uv.
 The first `ai-setup install` or `update` in a terminal with no saved config runs the same
 prompts automatically (skipped when `--client` or a dir flag is given).
 
-Run `ai-setup config` in a terminal for an interactive setup: choose which of Claude
+Run `ai-setup init` in a terminal for the full initial setup: choose which of Claude
 (`~/.claude`), Codex (`~/.codex`) and the generic `~/.agents` directory are defaults, set
-each directory, pick agents and toggle the Claude settings template. `~/.agents` receives
+each directory, pick agents and skills for each location, and toggle the Claude settings template. `~/.agents` receives
 the agent definitions as `.md` files plus the shared `AGENTS.md` template. Pass options
 instead (`--claude-dir` etc.) to skip the prompts.
 
+Run `ai-setup config` to review the current settings and choose which sections to edit.
+The selected sections are then reconfigured while the other saved settings are kept.
+
 Install a subset of agents with `--agent` (repeatable, e.g. `ai-setup install --agent review`).
 The selection is saved and reused by `update`; clear it with `ai-setup config --all-agents`.
-Skills work the same way: `--skill` (e.g. `ai-setup install --skill tdd --skill git`) and
-`ai-setup config --all-skills`. Each skill is copied whole to `skills/<name>/` in every
-selected client directory (`~/.claude/skills`, `~/.codex/skills`, `~/.agents/skills`).
+Choose skills per client location in `ai-setup init` or the skills section of `ai-setup config`.
+The `--skill` install option applies the selected skills to the targeted locations; `--all-skills`
+resets configured locations to install every skill. Each skill is copied whole to
+`skills/<name>/` under its selected client directory.
 Installed agent and skill files are tracked in `.ai-setup-manifest.json` in each client directory.
 On `update`, tracked agents and skill files that were removed from the repo, or deselected, are deleted.
 A tracked file edited since install is kept, with a warning. Skills the CLI never installed are left alone.
 
-The CLI installs to the clients saved by `ai-setup config` whose directories exist;
+The CLI installs to the clients saved by `ai-setup init` or `ai-setup config` whose directories exist;
 use `--component` (repeatable) to choose agents, skills, templates, or any mix; the default is all three.
 Changed agent and skill files are backed up before they are replaced. Template updates preserve
 existing instructions outside a managed section and save numbered backups.
