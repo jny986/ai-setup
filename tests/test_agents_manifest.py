@@ -80,6 +80,20 @@ def test_multiple_dirs_tracked_separately(repo, tmp_path):
     assert (a / ".ai-setup-manifest.json").is_file() and (b / ".ai-setup-manifest.json").is_file()
 
 
+def test_default_install_reports_configured_directories_that_are_skipped(repo, tmp_path):
+    existing = tmp_path / "existing"
+    existing.mkdir()
+    missing = tmp_path / "not-created"
+    ai_setup.CONFIG.write_text(json.dumps({"clients": {"claude": [str(existing), str(missing)]}}))
+
+    result = invoke("install", "--component", "agents")
+
+    assert (existing / "agents" / "explore.md").is_file()
+    assert not missing.exists()
+    assert f"claude: {missing}" in result.output
+    assert "ai-setup install --client <name>" in result.output
+
+
 def test_template_added_tracked_and_removed(repo, tmp_path):
     base = tmp_path / "claude"
     base.mkdir()
@@ -88,9 +102,9 @@ def test_template_added_tracked_and_removed(repo, tmp_path):
     invoke("install", *args)
     text = (base / "CLAUDE.md").read_text()
     assert text.startswith("# mine\n") and ai_setup.TEMPLATE_START in text
-    assert json.loads((base / ".ai-setup-manifest.json").read_text())["templates"] == ["AGENTS.md", "CLAUDE.md"]
-    (repo / "templates" / "claude" / "CLAUDE.md").unlink()
-    (repo / "templates" / "claude" / "AGENTS.md").unlink()
+    assert json.loads((base / ".ai-setup-manifest.json").read_text())["templates"] == ["CLAUDE.md"]
+    (repo / "templates" / "instructions" / "claude.md").unlink()
+    (repo / "templates" / "instructions" / "general.md").unlink()
     invoke("update", *args)
     assert (base / "CLAUDE.md").read_text() == "# mine\n"
     assert not (base / "AGENTS.md").exists()
