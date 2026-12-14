@@ -379,9 +379,10 @@ def update_template(source, destination, root):
     except ValueError as error:
         typer.echo(f"Skipping unsafe destination: {error}", err=True)
         return False
-    template = source.read_text(encoding="utf-8")
+    sources = list(source) if isinstance(source, (list, tuple)) else [source]
+    template = "\n\n".join(Path(item).read_text(encoding="utf-8").strip("\n") for item in sources) + "\n"
     existing = destination.read_text(encoding="utf-8") if destination.exists() else ""
-    if source.suffix == ".json":
+    if len(sources) == 1 and Path(sources[0]).suffix == ".json":
         state = destination.parent / ".ai-setup-settings-template.json"
         validate_destination(root, state)
         if state.is_symlink() or (state.exists() and not state.is_file()):
@@ -451,7 +452,7 @@ def update_template(source, destination, root):
         work.unlink(missing_ok=True)
     if not installed:
         return False
-    if source.suffix == ".json":
+    if len(sources) == 1 and Path(sources[0]).suffix == ".json":
         write_private_file(state, state_data)
     return True
 
@@ -472,6 +473,11 @@ def install_or_update(
     clients = config.get("clients", {})
     override_clients(clients, claude_dir, codex_dir)
     clients = normalise_clients(clients)
+    configured_locations = [
+        (name, Path(location))
+        for name, locations in clients.items()
+        for location in locations
+    ]
     if client:
         selected = client
     else:
@@ -481,7 +487,7 @@ def install_or_update(
     for name in selected:
         clients.setdefault(name, [str(Path.home() / f".{name}")])
     if not selected:
-        raise typer.BadParameter("No clients selected. Run `ai-setup config` or use --client claude/codex/agents.")
+        raise typer.BadParameter("No configured client directories exist. Run `ai-setup config` or use --client claude/codex/agents to install there.")
     components = set(component or ("agents", "skills", "templates"))
     if invalid := components - {"agents", "skills", "templates"}:
         raise typer.BadParameter(f"Unknown component(s): {', '.join(sorted(invalid))}")
@@ -538,29 +544,40 @@ def install_or_update(
             failures += install_skills(base, sorted(chosen_location_skills & set(skills_available)), manifest["skills"], wanted)
             prune_tracked(base, manifest["skills"], wanted, "skills")
         if "templates" in components:
-            files = ["AGENTS.md", "CLAUDE.md"] if selected_client == "claude" else ["AGENTS.md"]
-            template_dir = DATA_ROOT / "templates" / ("claude" if selected_client == "claude" else "codex")
-            for name in files:
-                source = template_dir / name
-                if source.exists():
+            general = DATA_ROOT / "templates/instructions/general.md"
+            client_instruction = DATA_ROOT / f"templates/instructions/{selected_client}.md"
+            if selected_client == "claude":
+                templates = [("CLAUDE.md", [general, client_instruction])]
+            elif selected_client == "codex":
+                templates = [("AGENTS.md", [general, client_instruction])]
+            else:
+                templates = [("AGENTS.md", [general])]
+            for name, source in templates:
+                if all(Path(item).exists() for item in source):
                     if update_template(source, base / name, base):
                         if name not in manifest["templates"]:
                             manifest["templates"].append(name)
                     else:
                         failures.append(str(base / name))
-            present = {n for n in files if (template_dir / n).exists()}
+            present = {name for name, source in templates if all(Path(item).exists() for item in source)}
             for name in [t for t in manifest["templates"] if t not in present]:
                 if remove_template(base, name):
                     manifest["templates"].remove(name)
                 else:
                     failures.append(str(base / name))
             if selected_client == "claude" and (settings_template or config.get("settings")):
-                if not update_template(DATA_ROOT / "templates/claude/settings.json", base / "settings.json", base):
+                if not update_template(DATA_ROOT / "templates/settings/claude.json", base / "settings.json", base):
                     failures.append(str(base / "settings.json"))
         if base.is_dir():
             save_manifest(base, manifest)
     if failures:
         raise typer.BadParameter(f"Could not safely install: {', '.join(failures)}")
+    skipped_locations = [(name, path) for name, path in configured_locations if not client and not path.is_dir()]
+    if skipped_locations:
+        typer.echo("Skipped configured locations that are not directories:")
+        for name, path in skipped_locations:
+            typer.echo(f"  {name}: {path}")
+        typer.echo("Run `ai-setup install --client <name>` to create and install to that client's configured locations.")
     typer.echo("Done.")
 
 

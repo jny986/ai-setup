@@ -226,7 +226,7 @@ def test_setup_py_ships_every_visible_skill_file():
         if p.is_file() and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(ai_setup.REPO).parts)
     }
     assert expected and expected <= shipped
-    assert "agents/review/agent.md" in shipped and "templates/claude/settings.json" in shipped
+    assert "agents/review/agent.md" in shipped and "templates/settings/claude.json" in shipped
     assert not any("/." in f for f in shipped)
 
 

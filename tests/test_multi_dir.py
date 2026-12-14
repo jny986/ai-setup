@@ -24,7 +24,7 @@ def test_install_to_multiple_dirs_and_persist(isolated):
         "--component", "templates",
     ])
     assert result.exit_code == 0, result.output
-    assert (a / "AGENTS.md").is_file() and (b / "AGENTS.md").is_file() and (c / "AGENTS.md").is_file()
+    assert (a / "CLAUDE.md").is_file() and (b / "CLAUDE.md").is_file() and (c / "AGENTS.md").is_file()
     saved = json.loads(ai_setup.CONFIG.read_text())["clients"]
     assert saved == {"claude": [str(a), str(b)], "codex": [str(c)]}
 
@@ -44,5 +44,5 @@ def test_auto_select_skips_missing_dirs(isolated):
         "install", "--claude-dir", str(present), "--claude-dir", str(missing), "--component", "templates",
     ])
     assert result.exit_code == 0, result.output
-    assert (present / "AGENTS.md").is_file()
+    assert (present / "CLAUDE.md").is_file()
     assert not missing.exists()
