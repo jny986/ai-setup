@@ -11,6 +11,7 @@ Use these synthetic scenarios to evaluate the instructions in the `code-review` 
 | Selection | The user selects comments 1 and 3 of three and Request changes. Prepare one review with those two comments; all findings still inform the recommendation. |
 | Generated body | The user chooses Approve and supplies no overall comment. Generate the template body and submit without asking for separate approval. |
 | Existing issue | An outdated resolved thread raises the same concern in different words. Verify its current status, suppress the duplicate suggestion, link the thread and consider outstanding work in the verdict. |
+| Judgment-call exclusion | A prior non-Security issue is labelled a judgment call by its reviewer, and a prior Security finding has a PR author reply calling it a judgment call. Omit the first from listings, verdict and the continue check, noting only the count. Keep the Security finding, which stays Required. |
 | Previous findings | An earlier non-minor finding remains unfixed or cannot be verified. Show evidence and ask explicitly whether to continue the review. |
 | Updated PR | The PR head changes after selection. Refresh the scope, rerun affected reviews, show updated suggestions and request new selections before submission. |
 | Repository | Review a repository path with no diff. Capture the revision and paths, assess existing code including applicable UI/UX, and report findings without making changes. |

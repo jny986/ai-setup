@@ -190,9 +190,9 @@ The official registry at `registry.modelcontextprotocol.io` is the source other 
 
 1. **Publish the package first.** The registry stores metadata only, so the server must already be on npm, PyPI, NuGet, crates.io, Docker/OCI, or MCPB. A remote server can skip this and list a Streamable HTTP URL under `remotes`.
 2. **Mark the package as yours.** npm: `"mcpName"` in `package.json`. PyPI/NuGet: `mcp-name: <name>` in the README (visible text for crates.io). Docker: the `io.modelcontextprotocol.server.name` label.
-3. **Install the CLI and generate `server.json`:** `brew install mcp-publisher`, then `mcp-publisher init`. The `name` must match the package marker.
+3. **Install the CLI and generate `server.json`:** `brew install mcp-publisher` (pin the version you audited), then `mcp-publisher init`. The `name` must match the package marker.
 4. **Prove the namespace:** `mcp-publisher login github` gives you `io.github.<user>/*` (org namespaces need org Owner). For `com.yourdomain/*`, use a DNS TXT record or a key at `/.well-known/mcp-registry-auth`.
-5. **Publish:** `mcp-publisher publish`. Versions are immutable once published.
+5. **Publish:** confirm the `server.json` contents with the user first, then run `mcp-publisher publish`. Versions are immutable once published.
 
 Source: [modelcontextprotocol/registry](https://github.com/modelcontextprotocol/registry) docs.
 
