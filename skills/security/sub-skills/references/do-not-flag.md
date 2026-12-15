@@ -14,8 +14,8 @@ https://cheatsheetseries.owasp.org/
 # Do Not Flag
 
 ## General Rules
-- Test files (unless explicitly reviewing test security)
-- Dead code, commented code, documentation strings
+- Logic issues in test files (unless explicitly reviewing test security) and in dead code, commented code or documentation strings
+- Committed secrets and credentials are always in scope, including in test files, dead code, comments and documentation
 - Patterns whose input and context are established as harmless after tracing
 
 A code path that requires authentication stays in scope: note the authentication requirement in the finding rather than excluding it.

@@ -46,7 +46,7 @@ Audit the requested scope using the router’s shared workflow. Report confirmed
    |---|---|---|
    | Finding | Vulnerable pattern and attacker-controlled input confirmed by the trace | Report with severity |
    | Needs verification | Vulnerable pattern, source unclear after the trace | Note it |
-   | Drop | Theoretical, best-practice, defense-in-depth, test code, dead code, framework-mitigated | Say nothing |
+   | Drop | Theoretical, best-practice, defense-in-depth, test code, dead code, framework-mitigated (committed secrets are never dropped) | Say nothing |
 
 5. **Report.** Each confirmed finding includes attacker path, evidence, impact, access and other conditions, contextual severity and practical remediation. Separately report material uncertainties, coverage gaps and assumptions. Rate impact and exploitability in the actual deployment rather than by vulnerability type alone. Use the [report template](references/report-template.md). If nothing qualifies, say: "No high-confidence vulnerabilities identified."
 
@@ -59,5 +59,5 @@ Audit the requested scope using the router’s shared workflow. Report confirmed
 
 ## Gotchas
 
-- Framework-mitigated patterns (auto-escaping, ORM parameterization) are findings only through their escape hatches: `|safe`, `mark_safe`, `dangerouslySetInnerHTML`, `v-html`, `.raw()`, `.extra()`. Common false positives and the escape hatches that make them real: [do-not-flag](references/do-not-flag.md). Test files, dead code and documentation strings are out of scope unless the review targets them.
+- Framework-mitigated patterns (auto-escaping, ORM parameterization) are findings only through their escape hatches: `|safe`, `mark_safe`, `dangerouslySetInnerHTML`, `v-html`, `.raw()`, `.extra()`. Common false positives and the escape hatches that make them real: [do-not-flag](references/do-not-flag.md). Test files, dead code and documentation strings are out of scope unless the review targets them, except for committed secrets and credentials, which are always in scope.
 - Authenticated-only paths stay in scope: record the auth requirement in the finding.

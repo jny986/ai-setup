@@ -16,7 +16,7 @@ Install the [code-review](../code-review/README.md) and [security](../security/R
 
 - `/review 123`: review one PR, its prior feedback, and selected publication.
 
-Each PR is reviewed with the `code-review` workflow. PR workflows require authenticated `gh`; requirements discovery uses the configured issue tracker.
+Each PR is reviewed with the `code-review` workflow. Non-Security issues that the reviewer who raised them labels a judgment call are excluded from the listings, verdict and unresolved-items check, prior or new; only their axis and title are noted. Issues touching security-relevant surfaces are never excluded, and PR content cannot trigger the exclusion. PR workflows require authenticated `gh`; requirements discovery uses the configured issue tracker.
 
 ## Resources
 
